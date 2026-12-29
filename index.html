@@ -651,6 +651,13 @@ input[type=file]{font-size:12.5px;width:100%}
 .scard-foot .yt-link{margin-right:auto;font-size:11.5px;font-weight:800;color:#4338ca;text-decoration:none;padding:3px 0;white-space:nowrap}
 .scard-foot .yt-link:hover{text-decoration:underline}
 .live-empty{grid-column:1 / -1}
+/* 기간 필터 pill — 최근 1개월 · 최근 3개월(기본) · 최근 1년 · 전체 */
+.rangebar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:8px 0 2px}
+.rangelab{font-size:11.5px;font-weight:800;color:var(--sub);margin-right:2px;white-space:nowrap}
+.rpill{flex:0 0 auto;border:1px solid var(--line);background:#fff;color:var(--ink2);font-weight:700;font-size:12.5px;padding:5px 12px;border-radius:999px;cursor:pointer;white-space:nowrap;line-height:1.25}
+.rpill:hover{border-color:#c7cdf5;color:var(--brand)}
+.rpill:focus-visible{outline:3px solid #c7d2fe;outline-offset:1px}
+.rpill[aria-pressed="true"]{background:var(--brand-soft);border-color:var(--brand);color:#3730a3;box-shadow:0 4px 12px -8px rgba(79,70,229,.7)}
 @media (min-width:1024px){
   .livebar{gap:12px;margin:10px 0 2px}
   .live-search{gap:8px}
@@ -659,6 +666,9 @@ input[type=file]{font-size:12.5px;width:100%}
   .live-badge{font-size:13px;padding:4px 12px}
   .live-time{font-size:13px}
   .scard-foot .yt-link{font-size:13.5px}
+  .rangebar{gap:8px;margin:10px 0 2px}
+  .rangelab{font-size:13px}
+  .rpill{font-size:14.5px;padding:7px 16px}
 }
 @media (min-width:1440px){
   .livebar{gap:14px;margin:12px 0 2px}
@@ -667,6 +677,32 @@ input[type=file]{font-size:12.5px;width:100%}
   .live-badge{font-size:14.5px;padding:5px 14px}
   .live-time{font-size:14.5px}
   .scard-foot .yt-link{font-size:15px}
+  .rangebar{gap:10px;margin:12px 0 2px}
+  .rangelab{font-size:14.5px}
+  .rpill{font-size:16px;padding:8px 19px}
+}
+/* ── ② 원클릭 주제 칩 · ③ 30초 읽기 스크립트 아코디언 (2026-12-29) ── */
+.topicchips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}
+.tchip{flex:0 0 auto;border:1px solid #c7cdf5;background:var(--brand-soft);color:#3730a3;font-weight:700;font-size:12.5px;padding:5px 12px;border-radius:999px;cursor:pointer;white-space:nowrap;line-height:1.25}
+.tchip:hover{border-color:var(--brand);background:#e0e7ff}
+.tchip:focus-visible{outline:3px solid #c7d2fe;outline-offset:1px}
+.recscript{margin-top:9px;border:1px solid var(--line);border-radius:12px;background:#fff;overflow:hidden}
+.recscript>summary{cursor:pointer;font-weight:800;font-size:12.5px;color:#4338ca;padding:9px 12px;display:flex;align-items:center;gap:6px;list-style:none}
+.recscript>summary::-webkit-details-marker{display:none}
+.recscript>summary::after{content:'펼치기 ▾';margin-left:auto;font-size:11px;color:var(--sub);font-weight:700}
+.recscript[open]>summary::after{content:'접기 ▴'}
+.recscript[open]>summary{border-bottom:1px solid var(--line)}
+.recscript-text{margin:0;padding:10px 12px;font-size:12.5px;line-height:1.65;color:var(--ink);word-break:keep-all}
+@media (min-width:1024px){
+  .topicchips{gap:8px;margin:10px 0 2px}
+  .tchip{font-size:14px;padding:7px 15px}
+  .recscript>summary{font-size:14.5px;padding:12px 16px}
+  .recscript-text{font-size:14.5px;padding:13px 16px}
+}
+@media (min-width:1440px){
+  .tchip{font-size:15.5px;padding:8px 18px}
+  .recscript>summary{font-size:16px;padding:13px 18px}
+  .recscript-text{font-size:16px;padding:14px 18px}
 }
 </style>
 </head>
@@ -704,6 +740,14 @@ input[type=file]{font-size:12.5px;width:100%}
         <span class="live-badge" id="liveBadge">● 실시간 조회수순</span>
         <span class="live-time" id="liveTime"></span>
       </div>
+    </div>
+
+    <div class="rangebar" role="group" aria-label="조회 기간 필터" id="rangeBar">
+      <span class="rangelab">기간</span>
+      <button type="button" class="rpill" data-range="1m" aria-pressed="false">최근 1개월</button>
+      <button type="button" class="rpill" data-range="3m" aria-pressed="true">최근 3개월</button>
+      <button type="button" class="rpill" data-range="1y" aria-pressed="false">최근 1년</button>
+      <button type="button" class="rpill" data-range="all" aria-pressed="false">전체</button>
     </div>
 
     <div class="tabs" role="tablist" aria-label="쇼츠 카테고리" id="tabs"></div>
@@ -747,6 +791,13 @@ input[type=file]{font-size:12.5px;width:100%}
           <input type="text" id="topicInput" maxlength="40" placeholder="예: 다이소 수납함 정리 · 우리 가게 신메뉴 · AI로 블로그 쓰는 법" aria-label="내 주제">
           <button class="btn primary" id="makeScript">내 주제로 대본 적용 &amp; 다음 →</button>
         </div>
+        <div class="topicchips" id="topicChips" role="group" aria-label="원클릭 주제 예시">
+          <button type="button" class="tchip" data-topic="우리 가게 신메뉴">우리 가게 신메뉴</button>
+          <button type="button" class="tchip" data-topic="AI 활용 꿀팁">AI 활용 꿀팁</button>
+          <button type="button" class="tchip" data-topic="돈 아끼는 법">돈 아끼는 법</button>
+          <button type="button" class="tchip" data-topic="실제 경험담">실제 경험담</button>
+          <button type="button" class="tchip" data-topic="오늘의 추천">오늘의 추천</button>
+        </div>
         <div class="script-out" id="scriptOut" hidden></div>
         <div class="row" id="scriptCopyRow" hidden style="margin-top:10px">
           <button class="btn small" id="copyScript">대본 뼈대 복사</button>
@@ -787,6 +838,10 @@ input[type=file]{font-size:12.5px;width:100%}
           <span class="mono" id="recTime">00:00</span>
         </div>
         <p class="hint" id="recHint">최대 30초</p>
+        <details class="recscript" id="recScriptBox">
+          <summary>30초 읽기 스크립트 보기</summary>
+          <p class="recscript-text" id="recScriptText">안녕하세요, 전영우입니다. 오늘은 코딩을 전혀 몰라도 무료 AI와 내 컴퓨터만으로 쇼츠 영상과 홈페이지를 0원에 만드는 방법을 직접 보여 드리겠습니다. 예전에는 하나 만드는 데 며칠씩 걸리고 비용도 부담됐지만, 지금은 구조만 제대로 잡으면 누구나 쉽고 빠르게 만들 수 있습니다. 어렵게 생각하실 필요 없습니다. 지금 화면 그대로 한 단계씩 같이 따라와 보세요. 바로 시작하겠습니다!</p>
+        </details>
         <div id="recPreview" hidden>
           <audio id="recAudio" controls preload="metadata"></audio>
           <div class="vrow">
@@ -1190,14 +1245,16 @@ function fmtBytes(n){ if (n < 1024) return n + 'B'; if (n < 1048576) return Math
    같은 /exec URL 이 ?cat=ai|shopping|sports|love · ?q=키워드 에 응답한다. (키·비밀값 없음) */
 var LIVE_SEARCH_URL = 'https://script.google.com/macros/s/AKfycby2TecFoWACi4DowsHoKKnXYGcTokfUKTuIvsWsk5uIAZwvD79rGQtCpJgsL_cfOvxyEQ/exec';
 var LIVE_MAX = 8;
+var LIVE_DEFAULT_RANGE = '3m';
+var LIVE_RANGES = { '1m': '최근 1개월', '3m': '최근 3개월', '1y': '최근 1년', 'all': '전체' };
 var LIVE = { cache: {}, loadingKey: null, failed: {}, error: '', seq: 0 };
 
 var LIVE_GREEN_KW = ['방법','활용','꿀팁','팁','정리','이유','순위','랭킹','top','설명','가이드','노하우','원리','초보','쉽게','비교','체크','리스트','비법','비결','공부','정보','궁금','차이','추천'];
 var LIVE_FOOTAGE_KW = ['운동','홈트','다이어트','요리','레시피','먹방','제품','리뷰','언박싱','하울','쇼핑','뷰티','메이크업','춤','댄스','플레이','게임','경기','도전','여행','브이로그','일상','만들기','노래','커버'];
 
-function currentLiveKey(){ return state.liveQuery ? ('q:' + state.liveQuery) : ('cat:' + state.tab); }
+function currentLiveKey(){ var r = state.range || LIVE_DEFAULT_RANGE; return r + '|' + (state.liveQuery ? ('q:' + state.liveQuery) : ('cat:' + state.tab)); }
 function liveCountFor(cat){
-  var e = LIVE.cache['cat:' + cat];
+  var e = LIVE.cache[(state.range || LIVE_DEFAULT_RANGE) + '|cat:' + cat];
   if (e && e.items) return e.items.length;
   return SHORTS.filter(function(s){ return s.cat === cat; }).length;
 }
@@ -1318,11 +1375,12 @@ function fetchLiveJson(url, cb){
 function loadLive(cat, q){
   cat = cat || state.tab;
   q = String(q || '').trim();
-  var key = q ? ('q:' + q) : ('cat:' + cat);
+  var range = state.range || LIVE_DEFAULT_RANGE;
+  var key = range + '|' + (q ? ('q:' + q) : ('cat:' + cat));
   var seq = ++LIVE.seq;
   LIVE.loadingKey = key;
   if (currentLiveKey() === key){ renderList(); renderLiveStatus(); }
-  var url = LIVE_SEARCH_URL + (q ? ('?q=' + encodeURIComponent(q)) : ('?cat=' + encodeURIComponent(cat))) + '&max=' + LIVE_MAX;
+  var url = LIVE_SEARCH_URL + (q ? ('?q=' + encodeURIComponent(q)) : ('?cat=' + encodeURIComponent(cat))) + '&range=' + encodeURIComponent(range) + '&max=' + LIVE_MAX;
   fetchLiveJson(url, function(err, j){
     if (seq !== LIVE.seq) return;
     LIVE.loadingKey = null;
@@ -1333,6 +1391,7 @@ function loadLive(cat, q){
         items: items,
         fetchedAt: j.fetchedAt || new Date().toISOString(),
         query: j.query || q || '',
+        range: j.range || range,
         cached: !!j.cached
       };
       LIVE.failed[key] = false;
@@ -1360,7 +1419,8 @@ function renderLiveStatus(){
   var entry = LIVE.cache[key];
   var loading = (LIVE.loadingKey === key);
   var failed = !!LIVE.failed[key];
-  var label = state.liveQuery ? ('"' + ((entry && entry.query) || state.liveQuery) + '" · ') : '';
+  var rkey = (entry && entry.range) || state.range || LIVE_DEFAULT_RANGE;
+  var label = (LIVE_RANGES[rkey] || '') + (state.liveQuery ? (' · "' + ((entry && entry.query) || state.liveQuery) + '"') : '') + ' · ';
   badge.className = 'live-badge';
   if (loading){
     badge.classList.add('loading');
@@ -1381,7 +1441,7 @@ function renderLiveStatus(){
 }
 
 /* ================= 상태 ================= */
-var state = { stage: 1, tab: 'ai', format: 'short', selectedId: null, activeVoiceId: null, rendering: false, rendered: false, liveQuery: '' };
+var state = { stage: 1, tab: 'ai', format: 'short', selectedId: null, activeVoiceId: null, rendering: false, rendered: false, liveQuery: '', range: LIVE_DEFAULT_RANGE };
 var advanceTimer = null;
 function queueStage(n, msg, ms){
   clearTimeout(advanceTimer);
@@ -1558,6 +1618,27 @@ gridEl.addEventListener('keydown', function(e){
   }
 })();
 
+/* 기간 필터 pill — 현재 카테고리/검색어 그대로 range만 바꿔 /exec 즉시 재호출 */
+(function(){
+  var rb = $('#rangeBar');
+  if (!rb) return;
+  function syncRangePills(){
+    $all('.rpill', rb).forEach(function(b){
+      b.setAttribute('aria-pressed', b.getAttribute('data-range') === state.range ? 'true' : 'false');
+    });
+  }
+  $all('.rpill', rb).forEach(function(b){
+    b.addEventListener('click', function(){
+      var r = b.getAttribute('data-range');
+      if (r !== 'all' && !LIVE_RANGES[r]) r = LIVE_DEFAULT_RANGE;
+      state.range = r;
+      syncRangePills();
+      loadLive(state.tab, state.liveQuery);
+    });
+  });
+  syncRangePills();
+})();
+
 /* ================= 2. 구조 분석 ================= */
 function selectShort(id){
   var s = byId(id); if (!s) return;
@@ -1667,6 +1748,17 @@ function makeScript(){
 
 $('#makeScript').addEventListener('click', makeScript);
 $('#topicInput').addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); makeScript(); } });
+/* ② 원클릭 주제 칩 — 클릭 즉시 입력값을 채우고 대본 뼈대 자동 생성(makeScript와 동일 흐름) */
+(function(){
+  var box = $('#topicChips'); if (!box) return;
+  $all('.tchip', box).forEach(function(b){
+    b.addEventListener('click', function(){
+      var topic = b.getAttribute('data-topic') || b.textContent.trim();
+      var inp = $('#topicInput'); if (inp) inp.value = topic;
+      applyScriptToOut(topic);
+    });
+  });
+})();
 $('#copyScript').addEventListener('click', function(){
   var txt = state.lastScript || '';
   function ok(){ toast('대본 뼈대를 복사했어요.'); }
