@@ -633,6 +633,41 @@ input[type=file]{font-size:12.5px;width:100%}
   .foot{margin:26px 0 32px;padding-top:16px;font-size:14px}
   .toast{font-size:15px;padding:12px 18px}
 }
+
+/* ── 실시간 YouTube 조회수순 검색 (2026-12-29) ── */
+.livebar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0 2px}
+.live-search{display:flex;align-items:center;gap:6px;flex:1 1 300px;min-width:0}
+.live-search input{flex:1 1 auto;min-width:0;width:100%;border:1px solid var(--line);border-radius:999px;padding:9px 14px;font-size:13.5px;background:#fff;color:var(--ink);line-height:1.3}
+.live-search input::placeholder{color:#94a3b8}
+.live-search input:focus{outline:3px solid #c7d2fe;border-color:var(--brand)}
+.live-search .btn{border-radius:999px;font-weight:800}
+.live-status{display:inline-flex;align-items:center;gap:6px;margin-left:auto;min-width:0}
+.live-badge{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:800;padding:3px 10px;border-radius:999px;background:#fff;border:1px solid var(--line);color:var(--sub);white-space:nowrap}
+.live-badge.on{background:var(--green-bg);border-color:var(--green-line);color:var(--green)}
+.live-badge.loading{background:var(--brand-soft);border-color:#c7cdf5;color:#4338ca}
+.live-badge.off{background:var(--amber-bg);border-color:var(--amber-line);color:var(--amber)}
+.live-time{font-size:11.5px;font-weight:700;color:var(--sub);font-variant-numeric:tabular-nums;white-space:nowrap}
+.scard.live .scard-title{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.scard-foot .yt-link{margin-right:auto;font-size:11.5px;font-weight:800;color:#4338ca;text-decoration:none;padding:3px 0;white-space:nowrap}
+.scard-foot .yt-link:hover{text-decoration:underline}
+.live-empty{grid-column:1 / -1}
+@media (min-width:1024px){
+  .livebar{gap:12px;margin:10px 0 2px}
+  .live-search{gap:8px}
+  .live-search input{font-size:15.5px;padding:11px 18px}
+  .live-search .btn{font-size:15px;padding:11px 20px}
+  .live-badge{font-size:13px;padding:4px 12px}
+  .live-time{font-size:13px}
+  .scard-foot .yt-link{font-size:13.5px}
+}
+@media (min-width:1440px){
+  .livebar{gap:14px;margin:12px 0 2px}
+  .live-search input{font-size:17px;padding:13px 22px}
+  .live-search .btn{font-size:16.5px;padding:13px 24px}
+  .live-badge{font-size:14.5px;padding:5px 14px}
+  .live-time{font-size:14.5px}
+  .scard-foot .yt-link{font-size:15px}
+}
 </style>
 </head>
 <body>
@@ -658,6 +693,17 @@ input[type=file]{font-size:12.5px;width:100%}
   <section class="stage" id="stage-1" role="tabpanel" aria-labelledby="stTab-1">
     <div class="hero">
       <h1>3초 훅은 복사, <em>영상은 새로.</em></h1>
+    </div>
+
+    <div class="livebar" role="search" aria-label="실시간 YouTube 쇼츠 검색">
+      <div class="live-search">
+        <input type="search" id="liveQuery" maxlength="40" placeholder="키워드로 실시간 쇼츠 검색 (예: 다이어트, 다이소)" aria-label="실시간 쇼츠 검색어" autocomplete="off" spellcheck="false">
+        <button type="button" class="btn primary" id="liveSearchBtn">실시간 검색</button>
+      </div>
+      <div class="live-status" aria-live="polite">
+        <span class="live-badge" id="liveBadge">● 실시간 조회수순</span>
+        <span class="live-time" id="liveTime"></span>
+      </div>
     </div>
 
     <div class="tabs" role="tablist" aria-label="쇼츠 카테고리" id="tabs"></div>
@@ -1127,11 +1173,215 @@ function toast(msg){
   clearTimeout(toastTimer); toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 2400);
 }
 function ytUrl(id){ return 'https://www.youtube.com/shorts/' + id; }
-function byId(id){ for (var i=0;i<SHORTS.length;i++) if (SHORTS[i].id === id) return SHORTS[i]; return null; }
+function byId(id){
+  if (!id) return null;
+  for (var i=0;i<SHORTS.length;i++) if (SHORTS[i].id === id) return SHORTS[i];
+  for (var k in LIVE.cache){
+    var arr = LIVE.cache[k] && LIVE.cache[k].items;
+    if (!arr) continue;
+    for (var j=0;j<arr.length;j++) if (arr[j].id === id) return arr[j];
+  }
+  return null;
+}
 function fmtBytes(n){ if (n < 1024) return n + 'B'; if (n < 1048576) return Math.round(n/1024) + 'KB'; return (n/1048576).toFixed(1) + 'MB'; }
 
+/* ================= 1-b. 실시간 YouTube 조회수순 검색 (Apps Script /exec) =================
+   백엔드: backend/shorts-live-search.gs — Apps Script 고급 서비스 YouTube(Data API v3).
+   같은 /exec URL 이 ?cat=ai|shopping|sports|love · ?q=키워드 에 응답한다. (키·비밀값 없음) */
+var LIVE_SEARCH_URL = 'https://script.google.com/macros/s/AKfycby2TecFoWACi4DowsHoKKnXYGcTokfUKTuIvsWsk5uIAZwvD79rGQtCpJgsL_cfOvxyEQ/exec';
+var LIVE_MAX = 8;
+var LIVE = { cache: {}, loadingKey: null, failed: {}, error: '', seq: 0 };
+
+var LIVE_GREEN_KW = ['방법','활용','꿀팁','팁','정리','이유','순위','랭킹','top','설명','가이드','노하우','원리','초보','쉽게','비교','체크','리스트','비법','비결','공부','정보','궁금','차이','추천'];
+var LIVE_FOOTAGE_KW = ['운동','홈트','다이어트','요리','레시피','먹방','제품','리뷰','언박싱','하울','쇼핑','뷰티','메이크업','춤','댄스','플레이','게임','경기','도전','여행','브이로그','일상','만들기','노래','커버'];
+
+function currentLiveKey(){ return state.liveQuery ? ('q:' + state.liveQuery) : ('cat:' + state.tab); }
+function liveCountFor(cat){
+  var e = LIVE.cache['cat:' + cat];
+  if (e && e.items) return e.items.length;
+  return SHORTS.filter(function(s){ return s.cat === cat; }).length;
+}
+function fmtClock(iso){
+  var d = iso ? new Date(iso) : null;
+  if (!d || isNaN(d.getTime())) return '';
+  function p(n){ return String(n).padStart(2, '0'); }
+  return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+}
+function fmtViews(n){
+  n = Number(n) || 0;
+  if (n >= 100000000) return String(Math.round(n / 10000000) / 10).replace(/\.0$/, '') + '억회';
+  if (n >= 10000) return String(n >= 1000000 ? Math.round(n / 10000) : Math.round(n / 1000) / 10).replace(/\.0$/, '') + '만회';
+  return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '회';
+}
+function ageText(iso){
+  if (!iso) return '';
+  var d = new Date(iso); if (isNaN(d.getTime())) return '';
+  var sec = Math.max(1, (Date.now() - d.getTime()) / 1000);
+  if (sec >= 31557600) return Math.floor(sec / 31557600) + '년 전';
+  if (sec >= 2592000) return Math.floor(sec / 2592000) + '개월 전';
+  if (sec >= 604800) return Math.floor(sec / 604800) + '주 전';
+  if (sec >= 86400) return Math.floor(sec / 86400) + '일 전';
+  if (sec >= 3600) return Math.floor(sec / 3600) + '시간 전';
+  if (sec >= 60) return Math.floor(sec / 60) + '분 전';
+  return '방금 전';
+}
+function liveBadge(title, channel){
+  var t = String(title || '').toLowerCase();
+  var g = 0, f = 0;
+  LIVE_GREEN_KW.forEach(function(k){ if (t.indexOf(k) >= 0) g++; });
+  LIVE_FOOTAGE_KW.forEach(function(k){ if (t.indexOf(k) >= 0) f++; });
+  return (g > f) ? 'green' : 'yellow';
+}
+function liveAnalysis(title, channel, viewsText, duration, badge){
+  var sec = duration ? (duration + '초') : '쇼츠 길이';
+  var typeTxt = badge === 'green' ? '말·자막 중심 설명형' : '화면(실사·동작) 중심형';
+  return {
+    hook: '"' + title + '" — 제목의 약속을 첫 화면에서 바로 던지는 ' + typeTxt + ' 오프닝입니다. (실시간 조회수 ' + viewsText + ')',
+    flow: '@' + channel + ' 채널은 제목에서 건 궁금증을 핵심 포인트 순서로 풀어내며, ' + sec + ' 안에 한 가지만 남기도록 전개합니다. 같은 순서를 내 주제로 바꿔 그대로 쓸 수 있습니다.',
+    twist: '끝에서는 제목의 약속을 한 줄로 다시 정리하고 저장·팔로우 같은 다음 행동을 자연스럽게 유도하는 마무리가 어울립니다.',
+    rhythm: '한 문장 = 한 화면, 1~2초 간격 컷 전환. 핵심 단어만 큰 자막으로 강조하고 나머지는 짧게 끊어 읽는 리듬을 참고하세요.'
+  };
+}
+function liveTemplate(title){
+  var t = String(title || '').replace(/["']/g, '').trim();
+  if (t.length > 28) t = t.slice(0, 28) + '…';
+  return {
+    hook: '{t} — "' + t + '"처럼 3초 안에 궁금증부터 던지기',
+    flow: ['① {t}의 핵심 포인트 하나만 크게 띄우기', '② 실제 예시 화면으로 전/후 보여주기', '③ 흔히 하는 실수 한 가지 짚기'],
+    twist: '"{t}는 이 순서 하나만 기억하면 됩니다"로 정리',
+    cta: '저장해 두고 {t} 할 때 꺼내 보세요'
+  };
+}
+function normalizeLive(raw, cat, q){
+  var title = String(raw.title || '').trim() || '제목 없음';
+  var channel = String(raw.channel || '').trim() || '채널 미상';
+  var viewsNum = Number(raw.views) || 0;
+  var viewsText = raw.viewsText || fmtViews(viewsNum);
+  var duration = Number(raw.duration) || 0;
+  var url = raw.url || ('https://www.youtube.com/shorts/' + raw.id);
+  var age = ageText(raw.publishedAt) || (duration ? (duration + '초 쇼츠') : '');
+  var badge = liveBadge(title, channel);
+  var a = liveAnalysis(title, channel, viewsText, duration, badge);
+  return {
+    id: raw.id,
+    cat: cat || 'ai',
+    title: title,
+    shortTitle: title,
+    channel: channel,
+    views: viewsText,
+    viewsNum: viewsNum,
+    viewsText: viewsText,
+    duration: duration,
+    age: age,
+    publishedAt: raw.publishedAt || null,
+    thumb: raw.thumb || '',
+    url: url,
+    badge: badge,
+    reason: '실시간 YouTube 인기 쇼츠 · 조회수 ' + viewsText + (q ? (' · "' + q + '" 검색 결과') : ''),
+    oneLiner: '실시간 ' + viewsText + ' · 제목·채널 기반 자동 분석',
+    hook: a.hook,
+    a: a,
+    tpl: liveTemplate(title),
+    live: true
+  };
+}
+function fetchLiveJson(url, cb){
+  var done = false;
+  function finish(err, j){ if (done) return; done = true; cb(err, j); }
+  function jsonp(){
+    var name = '__sbLiveCb' + Date.now() + Math.floor(Math.random() * 1000);
+    var sc = document.createElement('script');
+    var timer = setTimeout(function(){ cleanup(); finish(new Error('timeout')); }, 12000);
+    function cleanup(){
+      clearTimeout(timer);
+      try { delete window[name]; } catch(e){ window[name] = undefined; }
+      if (sc.parentNode) sc.parentNode.removeChild(sc);
+    }
+    window[name] = function(data){ cleanup(); finish(null, data); };
+    sc.onerror = function(){ cleanup(); finish(new Error('network')); };
+    sc.src = url + (url.indexOf('?') >= 0 ? '&' : '?') + 'callback=' + name;
+    document.head.appendChild(sc);
+  }
+  if (!window.fetch){ jsonp(); return; }
+  fetch(url, {method: 'GET', cache: 'no-store'}).then(function(r){
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.text();
+  }).then(function(t){
+    var j = null;
+    try { j = JSON.parse(t); } catch(e){ throw new Error('JSON 아님'); }
+    finish(null, j);
+  }).catch(function(){
+    if (done) return;
+    jsonp();
+  });
+}
+function loadLive(cat, q){
+  cat = cat || state.tab;
+  q = String(q || '').trim();
+  var key = q ? ('q:' + q) : ('cat:' + cat);
+  var seq = ++LIVE.seq;
+  LIVE.loadingKey = key;
+  if (currentLiveKey() === key){ renderList(); renderLiveStatus(); }
+  var url = LIVE_SEARCH_URL + (q ? ('?q=' + encodeURIComponent(q)) : ('?cat=' + encodeURIComponent(cat))) + '&max=' + LIVE_MAX;
+  fetchLiveJson(url, function(err, j){
+    if (seq !== LIVE.seq) return;
+    LIVE.loadingKey = null;
+    if (!err && j && j.ok === true && Array.isArray(j.items)){
+      var items = j.items.map(function(raw){ return normalizeLive(raw, cat, q); });
+      items.sort(function(a, b){ return (b.viewsNum || 0) - (a.viewsNum || 0); });
+      LIVE.cache[key] = {
+        items: items,
+        fetchedAt: j.fetchedAt || new Date().toISOString(),
+        query: j.query || q || '',
+        cached: !!j.cached
+      };
+      LIVE.failed[key] = false;
+      LIVE.error = '';
+    } else {
+      LIVE.failed[key] = true;
+      LIVE.error = (j && j.error) || (err && err.message) || 'network';
+    }
+    if (currentLiveKey() === key){
+      renderTabs(); renderList(); renderLiveStatus();
+    }
+  });
+}
+function doLiveSearch(){
+  var inp = $('#liveQuery');
+  var q = inp ? String(inp.value || '').trim() : '';
+  state.liveQuery = q;
+  renderTabs(); renderList(); renderLiveStatus();
+  loadLive(state.tab, q);
+}
+function renderLiveStatus(){
+  var badge = $('#liveBadge'), time = $('#liveTime');
+  if (!badge || !time) return;
+  var key = currentLiveKey();
+  var entry = LIVE.cache[key];
+  var loading = (LIVE.loadingKey === key);
+  var failed = !!LIVE.failed[key];
+  var label = state.liveQuery ? ('"' + ((entry && entry.query) || state.liveQuery) + '" · ') : '';
+  badge.className = 'live-badge';
+  if (loading){
+    badge.classList.add('loading');
+    badge.textContent = '● 실시간 조회수순';
+    time.textContent = entry ? (label + fmtClock(entry.fetchedAt) + ' 조회 · 갱신 중…') : '실시간 YouTube 불러오는 중…';
+  } else if (entry){
+    badge.classList.add('on');
+    badge.textContent = '● 실시간 조회수순';
+    time.textContent = label + fmtClock(entry.fetchedAt) + ' 조회';
+  } else if (failed){
+    badge.classList.add('off');
+    badge.textContent = '● 실시간 연결 지연';
+    time.textContent = '기본 목록 표시 중';
+  } else {
+    badge.textContent = '● 실시간 조회수순';
+    time.textContent = '';
+  }
+}
+
 /* ================= 상태 ================= */
-var state = { stage: 1, tab: 'ai', format: 'short', selectedId: null, activeVoiceId: null, rendering: false, rendered: false };
+var state = { stage: 1, tab: 'ai', format: 'short', selectedId: null, activeVoiceId: null, rendering: false, rendered: false, liveQuery: '' };
 var advanceTimer = null;
 function queueStage(n, msg, ms){
   clearTimeout(advanceTimer);
@@ -1191,7 +1441,7 @@ var tabsEl = $('#tabs'), gridEl = $('#listGrid');
 
 function renderTabs(){
   tabsEl.innerHTML = CATS.map(function(c){
-    var n = SHORTS.filter(function(s){ return s.cat === c.id; }).length;
+    var n = liveCountFor(c.id);
     return '<button class="tab" role="tab" id="tab-' + c.id + '" data-cat="' + c.id + '" aria-selected="' + (state.tab === c.id) + '" aria-controls="listGrid" tabindex="' + (state.tab === c.id ? '0' : '-1') + '">' + esc(c.label) + '<span class="cnt">' + n + '</span></button>';
   }).join('');
   $all('.tab', tabsEl).forEach(function(b){
@@ -1208,48 +1458,105 @@ function renderTabs(){
 
 function setTab(cat){
   state.tab = cat;
+  state.liveQuery = '';
+  var qi = $('#liveQuery'); if (qi) qi.value = '';
   renderTabs();
   renderList();
+  renderLiveStatus();
+  loadLive(cat, '');
+}
+
+function liveCardHtml(s, i){
+  var b = BADGE[s.badge] || BADGE.yellow;
+  var sel = (state.selectedId === s.id);
+  var st = s.shortTitle || s.title;
+  return '' +
+    '<article class="scard live' + (sel ? ' selected' : '') + '" data-id="' + esc(s.id) + '" tabindex="0" role="button" aria-pressed="' + sel + '" aria-label="' + esc(st + ' — ' + b.short + '. 분석하기') + '">' +
+      '<div class="scard-top">' +
+        '<span class="rank">' + (i + 1) + '</span>' +
+        '<div style="min-width:0">' +
+          '<h3 class="scard-title">' + esc(st) + '</h3>' +
+          '<div class="scard-meta"><span class="ch">@' + esc(s.channel) + '</span><span>·</span><span>조회수 ' + esc(s.views) + '</span>' + (s.age ? '<span>·</span><span>' + esc(s.age) + '</span>' : '') + '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="fit ' + b.cls + '">' +
+        '<span class="badge ' + b.cls + '">' + b.short + '</span>' +
+        '<span class="one">' + esc(s.oneLiner || '') + '</span>' +
+      '</div>' +
+      '<div class="scard-foot">' +
+        '<a class="yt-link" href="' + esc(s.url || ytUrl(s.id)) + '" target="_blank" rel="noopener noreferrer">YouTube에서 보기 ↗</a>' +
+        '<button type="button" class="btn small primary pick-btn" data-pick="' + esc(s.id) + '">분석하기</button>' +
+      '</div>' +
+    '</article>';
+}
+
+function baseCardHtml(s, i){
+  var b = BADGE[s.badge];
+  var sel = (state.selectedId === s.id);
+  var st = s.shortTitle || s.title;
+  return '' +
+    '<article class="scard' + (sel ? ' selected' : '') + '" data-id="' + s.id + '" tabindex="0" role="button" aria-pressed="' + sel + '" aria-label="' + esc(st + ' — ' + b.short + '. 분석하기') + '">' +
+      '<div class="scard-top">' +
+        '<span class="rank">' + (i + 1) + '</span>' +
+        '<div style="min-width:0">' +
+          '<h3 class="scard-title">' + esc(st) + '</h3>' +
+          '<div class="scard-meta"><span class="ch">@' + esc(s.channel) + '</span><span>·</span><span>조회수 ' + esc(s.views) + '</span></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="fit ' + b.cls + '">' +
+        '<span class="badge ' + b.cls + '">' + b.short + '</span>' +
+        '<span class="one">' + esc(s.oneLiner || '') + '</span>' +
+      '</div>' +
+      '<div class="scard-foot">' +
+        '<button type="button" class="btn small primary pick-btn" data-pick="' + s.id + '">분석하기</button>' +
+      '</div>' +
+    '</article>';
 }
 
 function renderList(){
-  var items = SHORTS.filter(function(s){ return s.cat === state.tab; });
+  var key = currentLiveKey();
+  var entry = LIVE.cache[key];
+  var isLive = !!(entry && entry.items);
+  var loading = (LIVE.loadingKey === key);
   gridEl.setAttribute('aria-labelledby', 'tab-' + state.tab);
-  gridEl.innerHTML = items.map(function(s, i){
-    var b = BADGE[s.badge];
-    var sel = (state.selectedId === s.id);
-    var st = s.shortTitle || s.title;
-    return '' +
-      '<article class="scard' + (sel ? ' selected' : '') + '" data-id="' + s.id + '" tabindex="0" role="button" aria-pressed="' + sel + '" aria-label="' + esc(st + ' — ' + b.short + '. 분석하기') + '">' +
-        '<div class="scard-top">' +
-          '<span class="rank">' + (i + 1) + '</span>' +
-          '<div style="min-width:0">' +
-            '<h3 class="scard-title">' + esc(st) + '</h3>' +
-            '<div class="scard-meta"><span class="ch">@' + esc(s.channel) + '</span><span>·</span><span>조회수 ' + esc(s.views) + '</span></div>' +
-          '</div>' +
-        '</div>' +
-        '<div class="fit ' + b.cls + '">' +
-          '<span class="badge ' + b.cls + '">' + b.short + '</span>' +
-          '<span class="one">' + esc(s.oneLiner || '') + '</span>' +
-        '</div>' +
-        '<div class="scard-foot">' +
-          '<button type="button" class="btn small primary pick-btn" data-pick="' + s.id + '">분석하기</button>' +
-        '</div>' +
-      '</article>';
-  }).join('');
+  if (!isLive && loading){
+    gridEl.innerHTML = '<div class="card empty live-empty live-loading"><p>실시간 YouTube에서 조회수 높은 쇼츠를 불러오는 중…</p></div>';
+    return;
+  }
+  var items = isLive ? entry.items : SHORTS.filter(function(s){ return s.cat === state.tab; });
+  if (isLive && !items.length){
+    gridEl.innerHTML = '<div class="card empty live-empty"><p>' + esc(state.liveQuery ? ('"' + state.liveQuery + '" 검색 결과가 없어요. 다른 키워드로 검색해 보세요.') : '지금은 실시간 결과가 없어요. 잠시 뒤 다시 시도해 주세요.') + '</p></div>';
+    return;
+  }
+  gridEl.innerHTML = items.map(function(s, i){ return isLive ? liveCardHtml(s, i) : baseCardHtml(s, i); }).join('');
 }
 
 gridEl.addEventListener('click', function(e){
+  if (e.target.closest('a')) return; /* 실시간 카드의 YouTube 링크는 새 탭으로 열기 */
   var card = e.target.closest('.scard'); if (!card) return;
   selectShort(card.getAttribute('data-id'));
 });
 gridEl.addEventListener('keydown', function(e){
   if (e.key !== 'Enter' && e.key !== ' ') return;
-  if (e.target.closest('button')) return;
+  if (e.target.closest('button') || e.target.closest('a')) return;
   var card = e.target.closest('.scard'); if (!card) return;
   e.preventDefault();
   selectShort(card.getAttribute('data-id'));
 });
+
+/* 실시간 검색창 — [실시간 검색] 버튼 · Enter · 검색창 X(비우기) */
+(function(){
+  var btn = $('#liveSearchBtn'), inp = $('#liveQuery');
+  if (btn) btn.addEventListener('click', doLiveSearch);
+  if (inp){
+    inp.addEventListener('keydown', function(e){
+      if (e.key === 'Enter'){ e.preventDefault(); doLiveSearch(); }
+    });
+    inp.addEventListener('search', function(){
+      if (!String(inp.value || '').trim() && state.liveQuery){ doLiveSearch(); }
+    });
+  }
+})();
 
 /* ================= 2. 구조 분석 ================= */
 function selectShort(id){
@@ -2503,6 +2810,8 @@ renderMuseHistory();
 renderGate();
 loadNaturalRules();
 setStage(1, {keepScroll: true});
+renderLiveStatus();
+loadLive(state.tab, '');
 
 })();
 </script>
