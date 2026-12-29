@@ -63,6 +63,16 @@
 
 스트립트 원본: `work/tools/shorts_render/` (render_shorts.py · bgm_match.py · bgm_generate.py · pc-bridge.v2.3.ps1)
 
+## 🎤 내 실제 녹음 목소리 → PC 렌더 직통 (2026-12-29 · PR #4)
+
+③ **내 목소리**에서 녹음(마이크)하거나 파일(.wav/.mp3/.m4a)로 올려 저장한 목소리를 선택하면, ④ **[PC 0원 영상 제작 시작]** 이 그 오디오를 **Edge TTS 없이 그대로** `/render-shorts`로 보냅니다.
+
+- 요청 JSON: `voice: {mode:"audio", audioBase64:"data:audio/webm;base64,…", audioName:"내 목소리 1.webm"}` — 확장자(`.webm`·`.m4a`·`.mp3`·`.wav`·`.ogg`·`.flac`·`.aac`)는 MIME 에서 자동으로 붙입니다.
+  PC 브릿지 v2.3.1 이 `audioName` 확장자로 `input_voice.<ext>` 를 저장하고 `voice.audioFile` 을 채우면, `render_shorts.py` 가 `voice.mode=="audio"` 일 때 edge-tts 를 건너뛰고 그 파일로 faster-whisper 자막 → PiP → BGM 덕킹 믹스를 진행합니다. `voice.mode` 가 `tts` 이거나 오디오가 없을 때만 기존 Edge TTS 폴백.
+- ④ 상단 상태 배지: **`🎤 내 실제 목소리로 렌더`** (녹음·파일 선택 시) / **`🤖 AI 기본 성우(TTS)`** (미선택·샘플 데모 톤).
+- ④ 진행 목록 3단계 이름도 실제 목소리일 때 `내 실제 목소리 · 녹음 파일 그대로 사용 (Edge TTS 건너뜀)` 으로 바뀌고, 결과 배지에 `🎤 내 실제 목소리` 가 붙습니다.
+- 보안·기존 동작 무손상: 렌더 키는 여전히 브라우저 localStorage 에만, 시트 웹훅·뮤즈 큐·PR #1~#3 기능 그대로.
+
 ## 영상 포맷 토글 · 자연촬영 프롬프트 (2026-12-29 추가)
 
 - ② 구조 분석 · ④ 0원 렌더 상단의 `[📱 숏폼 9:16]` / `[🖥️ 롱폼 16:9]` 토글로 전환합니다(기본 숏폼 · 새로고침해도 숏폼).
