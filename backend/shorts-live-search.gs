@@ -20,10 +20,12 @@
  *   GET /exec?cat=ai|shopping|sports|life   (카테고리 검색)
  *   GET /exec?q=다이어트                     (직접 키워드 검색)
  *   GET /exec?q=다이어트&max=8               (개수 4~12, 기본 8)
+ *   GET /exec?cat=ai&range=3m               (기간 필터: 1m 최근 1개월 / 3m 최근 3개월 [기본] / 1y 최근 1년 / all 전체)
  *   → 200 JSON
- *     { ok:true, live:true, query, cat, fetchedAt, cached, count,
+ *     { ok:true, live:true, query, cat, range, publishedAfter, fetchedAt, cached, count,
  *       items:[{ id, title, channel, views, viewsText, duration, thumb, url, publishedAt, live:true }] }
- *   · 동일 검색어는 CacheService 로 30분 캐시 (Search.list 쿼터 100 units 절약)
+ *   · range 누락/기타 값은 3m(최근 90일)로 처리, all 이면 publishedAfter 생략(전체 기간)
+ *   · 동일 검색어+기간은 CacheService 로 30분 캐시 (Search.list 쿼터 100 units 절약)
  *   · ?callback=fn 이 있으면 JSONP 로도 응답 (CORS 가 막힐 때의 폴백)
  */
 
@@ -36,7 +38,9 @@ var CAT_QUERIES = {
 };
 
 var CACHE_TTL_SEC = 30 * 60;     // 30분 캐시
-var CANDIDATE_SIZE = 12;         // Search.list 후보 수
+var RANGE_DAYS = { '1m': 30, '3m': 90, '1y': 365 }; // 기간 필터 → 일수 (all 은 publishedAfter 생략)
+var DEFAULT_RANGE = '3m';        // 기본값: 최근 3개월
+var CANDIDATE_SIZE = 20;         // Search.list 후보 수(기간 필터로 60초 초과가 섞여도 8건 채우도록 여유)
 var DEFAULT_MAX = 8;             // 응답 개수 (4~8 권장, 최대 12)
 var MAX_SHORTS_SECONDS = 60;     // 쇼츠 = 60초 이하
 
@@ -62,8 +66,9 @@ function liveSearch_(p) {
   var max = parseInt(p.max, 10);
   if (!max || max < 4) max = DEFAULT_MAX;
   if (max > 12) max = 12;
+  var range = normalizeRange_(p.range);
 
-  var cacheKey = 'sb_live_v1|' + (q ? 'q' : 'c:' + cat) + '|' + query + '|' + max;
+  var cacheKey = 'sb_live_v2|' + range + '|' + (q ? 'q' : 'c:' + cat) + '|' + query + '|' + max;
   var cache = CacheService.getScriptCache();
   var hit = cache.get(cacheKey);
   if (hit) {
@@ -74,8 +79,8 @@ function liveSearch_(p) {
     } catch (ignore) { /* 깨진 캐시는 새로 조회 */ }
   }
 
-  // 1) 검색 — 조회수 높은 순(실제 YouTube)
-  var search = YouTube.Search.list('id,snippet', {
+  // 1) 검색 — 조회수 높은 순(실제 YouTube) · 기간 필터(publishedAfter)
+  var searchOpts = {
     q: query,
     type: 'video',
     videoDuration: 'short',
@@ -84,7 +89,13 @@ function liveSearch_(p) {
     relevanceLanguage: 'ko',
     maxResults: CANDIDATE_SIZE,
     safeSearch: 'moderate'
-  });
+  };
+  var publishedAfter = null;
+  if (RANGE_DAYS[range]) {
+    publishedAfter = new Date(Date.now() - RANGE_DAYS[range] * 86400000).toISOString();
+    searchOpts.publishedAfter = publishedAfter;
+  }
+  var search = YouTube.Search.list('id,snippet', searchOpts);
 
   var ids = [];
   var seen = {};
@@ -98,7 +109,7 @@ function liveSearch_(p) {
   });
 
   if (!ids.length) {
-    var empty = { ok: true, live: true, cat: cat || null, query: query, fetchedAt: new Date().toISOString(), cached: false, count: 0, items: [] };
+    var empty = { ok: true, live: true, cat: cat || null, query: query, range: range, publishedAfter: publishedAfter, fetchedAt: new Date().toISOString(), cached: false, count: 0, items: [] };
     cache.put(cacheKey, JSON.stringify(empty), 300); // 빈 결과는 5분만 캐시
     return empty;
   }
@@ -142,6 +153,8 @@ function liveSearch_(p) {
     live: true,
     cat: cat || null,
     query: query,
+    range: range,
+    publishedAfter: publishedAfter,
     fetchedAt: new Date().toISOString(),
     cached: false,
     count: items.length,
@@ -152,6 +165,12 @@ function liveSearch_(p) {
 }
 
 /* ---------- helpers ---------- */
+
+function normalizeRange_(r) {
+  var v = String(r || '').trim().toLowerCase();
+  if (v === 'all' || RANGE_DAYS[v]) return v;
+  return DEFAULT_RANGE; // 누락·기타 값 → 3m(최근 90일)
+}
 
 function parseIsoDuration_(iso) {
   var m = /^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?)?$/.exec(String(iso || ''));
@@ -200,7 +219,7 @@ function respond_(payload, cb) {
 
 /** 에디터에서 1회 실행해 권한 승인 + 응답 확인용 */
 function testSearch() {
-  var r = liveSearch_({ cat: 'ai', max: '4' });
+  var r = liveSearch_({ cat: 'ai', max: '4', range: '3m' });
   Logger.log(JSON.stringify(r, null, 2));
   return r;
 }
