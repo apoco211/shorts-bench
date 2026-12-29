@@ -30,7 +30,7 @@
 var CAT_QUERIES = {
   ai: 'AI 부업',
   shopping: '쇼핑 추천 리뷰',
-  sports: '스포츠 건강 운동',
+  sports: '건강 운동',
   love: '연애 일상',
   life: '연애 일상' // 프론트 예전 표기 호환
 };
@@ -200,7 +200,7 @@ function respond_(payload, cb) {
 
 /** 에디터에서 1회 실행해 권한 승인 + 응답 확인용 */
 function testSearch() {
-  var r = liveSearch_({ parameter: { cat: 'ai', max: '4' } });
+  var r = liveSearch_({ cat: 'ai', max: '4' });
   Logger.log(JSON.stringify(r, null, 2));
   return r;
 }
