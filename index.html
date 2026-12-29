@@ -2225,7 +2225,7 @@ var SAMPLE_STEPS = [
   {k:'tts', t:'AI 음성 합성', d:'AI 내레이션 (ko-kr-podcaster-4)'},
   {k:'compose', t:'자막·PiP·덕킹 믹스', d:'faster-whisper 자막 + 원형 PiP + BGM 덕킹'}
 ];
-var SAMPLE_STAGE_MS = [3000, 3200, 3400, 3900]; /* 합 13.5초 — PC 실렌더(~5분)를 짧게 압축한 진행 */
+var SAMPLE_STAGE_MS = [65000, 75000, 75000, 85000]; /* 합 300,000ms(5분) — PC 실렌더(~5분)와 같은 진행 시간 */
 var sampleTimeouts = [], sampleBarTimer = null;
 
 var renderBtn = $('#renderBtn'), renderNote = $('#renderNote'), renderDisabled = $('#renderDisabled');
