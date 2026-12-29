@@ -48,6 +48,8 @@ a{color:inherit}
 .pills{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
 .pill{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:999px;background:#fff;border:1px solid var(--line);color:var(--ink2)}
 .pill.amber{background:var(--amber-bg);border-color:var(--amber-line);color:var(--amber)}
+.pill.voice{background:var(--green-bg);border-color:var(--green-line);color:var(--green)}
+.pill.voice.on{background:var(--brand);border-color:var(--brand);color:#fff}
 .hero h1{font-size:clamp(21px,2.5vw,30px);line-height:1.22;letter-spacing:-.02em;margin:0 0 4px;font-weight:800}
 .hero h1 em{font-style:normal;color:var(--brand)}
 .lead{margin:0;color:var(--ink2);font-size:13.5px;max-width:840px}
@@ -282,6 +284,7 @@ input[type=file]{font-size:12.5px;width:100%}
 .bgmhint b{color:var(--brand)}
 .rerror{margin-top:10px;padding:11px 13px;border:1px solid var(--red-line);background:var(--red-bg);color:var(--red);border-radius:12px;font-size:13px;font-weight:700;line-height:1.5}
 .rtag.live{background:var(--green-bg);border-color:var(--green-line);color:var(--green)}
+.rtag.voice{background:var(--brand-soft);border-color:#c7d2fe;color:#3730a3}
 .rdl{margin-top:8px}
 
 /* ── 영상 포맷 토글 · 자연촬영 프롬프트 (2026-12-29) ── */
@@ -909,6 +912,7 @@ input[type=file]{font-size:12.5px;width:100%}
     </div>
     <div class="honest">
       <span class="pill amber" id="renderModePill">시연 모드 · PC 렌더 연결 전</span>
+      <span class="pill voice" id="renderVoiceBadge">🤖 AI 기본 성우(TTS)</span>
     </div>
 
     <details class="card rcfg" id="renderCfgBox">
@@ -2367,12 +2371,43 @@ function narrationText(){
   return parts.join(' ').replace(/\s+/g, ' ').trim();
 }
 
+/* --- 내 실제 목소리(녹음·파일) → /render-shorts voice.mode=audio 직통 --- */
+function isRealVoice(v){ return !!(v && (v.kind === 'rec' || v.kind === 'file') && v.dataUrl); }
+function voiceExtOf(v){
+  var m = String((v && v.mime) || '').toLowerCase();
+  if (!m){ var dm = /^data:([^;,]+)/i.exec((v && v.dataUrl) || ''); if (dm) m = dm[1].toLowerCase(); }
+  if (m.indexOf('webm') >= 0) return '.webm';
+  if (m.indexOf('mp4') >= 0 || m.indexOf('m4a') >= 0) return '.m4a';
+  if (m.indexOf('mpeg') >= 0 || m.indexOf('mp3') >= 0) return '.mp3';
+  if (m.indexOf('wav') >= 0) return '.wav';
+  if (m.indexOf('ogg') >= 0) return '.ogg';
+  if (m.indexOf('flac') >= 0) return '.flac';
+  if (m.indexOf('aac') >= 0) return '.aac';
+  var am = /^data:audio\/([a-z0-9]+)/i.exec((v && v.dataUrl) || '');
+  if (am) return '.' + am[1].toLowerCase();
+  return '.wav';
+}
 function buildVoicePayload(){
   var v = activeVoice();
-  if (v && (v.kind === 'rec' || v.kind === 'file') && v.dataUrl){
-    return {mode: 'audio', audioBase64: v.dataUrl, audioName: v.name || 'voice'};
+  if (isRealVoice(v)){
+    var base = String(v.name || '내 목소리').replace(/\.[A-Za-z0-9]{2,5}$/, '') || '내 목소리';
+    /* PC 브릿지가 audioName 확장자로 input_voice.<ext> 를 저장한다(webm/m4a/mp3/wav…). */
+    return {mode: 'audio', audioBase64: v.dataUrl, audioName: base + voiceExtOf(v)};
   }
   return {mode: 'tts', voice: renderCfg.ttsVoice || 'ko-KR-HyunsuMultilingualNeural', rate: '+0%'};
+}
+function updateVoiceBadge(){
+  var el = $('#renderVoiceBadge'); if (!el) return;
+  var v = activeVoice();
+  if (isRealVoice(v)){
+    el.textContent = '🎤 내 실제 목소리로 렌더';
+    el.className = 'pill voice on';
+    el.title = '선택된 목소리: ' + (v.name || '내 목소리') + ' (' + voiceExtOf(v).slice(1) + ')';
+  } else {
+    el.textContent = '🤖 AI 기본 성우(TTS)';
+    el.className = 'pill voice';
+    el.title = '③ 내 목소리에서 녹음·파일을 불러오면 실제 목소리로 렌더합니다.';
+  }
 }
 
 function updateRenderNote(){
@@ -2392,6 +2427,7 @@ function updateRenderNote(){
   }
   if (renderNote) renderNote.classList.toggle('muse', !!(s && s.badge === 'red' && state.format !== 'long'));
   updateBgmHint();
+  updateVoiceBadge();
 }
 
 function renderGate(){
@@ -2543,12 +2579,14 @@ function finishRender(st){
   var head = '';
   head += '<span class="rtag live">실제 PC 렌더</span>';
   head += '<span class="rtag free">토큰 0원</span>';
+  if (st.voice && st.voice.mode === 'audio') head += '<span class="rtag voice">🎤 내 실제 목소리</span>';
   head += '<span class="rtag">' + esc((r.width || '') + '×' + (r.height || '')) + ' · ' + esc(r.duration || '') + '초</span>';
   if (b.category) head += '<span class="rtag queue">BGM ' + esc(b.label) + ' · ' + esc(b.title || b.track) + '</span>';
   if (duck != null) head += '<span class="rtag">덕킹 ' + esc(Math.abs(duck)) + ' dB</span>';
   $('#resultHead').innerHTML = head;
   var side = '';
   side += '<h3>PC 렌더 결과</h3>';
+  if (st.voice && st.voice.mode === 'audio') side += '<p><span class="k">목소리:</span> 내가 녹음한 실제 목소리 (' + esc(st.voice.file || 'audio') + ') · Edge TTS 건너뜀</p>';
   side += '<p><span class="k">BGM:</span> ' + esc(b.label || '-') + ' · ' + esc(b.title || b.track || '-') +
     (b.reasons && b.reasons.length ? ' <span style="color:#64748b">(' + esc(b.reasons.join(' / ')) + ')</span>' : '') + '</p>';
   if (duck != null) side += '<p><span class="k">목소리 덕킹:</span> 말할 때 음악이 평균 ' + esc(Math.abs(duck)) + ' dB 작아짐 (sidechaincompress)</p>';
@@ -2585,11 +2623,18 @@ function runRender(){
   }
   resetRender();
   state.rendering = true; renderGate();
+  var vpay = buildVoicePayload();
+  var realVoice = (vpay.mode === 'audio');
+  var av = activeVoice();
   renderStepsEl.hidden = false; renderBarWrap.hidden = false;
   renderStepsEl.innerHTML = RSTEPS.map(function(st, i){
-    return '<li class="rstep" data-k="' + st.k + '"><span class="sic">' + (i + 1) + '</span><span class="st">' + st.t + '</span><span class="sd">' + st.d + '</span><span class="sstat">대기</span></li>';
+    var stTitle = (st.k === 'tts' && realVoice) ? '내 실제 목소리' : st.t;
+    var stDesc = (st.k === 'tts' && realVoice) ? '녹음 파일 그대로 사용 (Edge TTS 건너뜀)' : st.d;
+    return '<li class="rstep" data-k="' + st.k + '"><span class="sic">' + (i + 1) + '</span><span class="st">' + stTitle + '</span><span class="sd">' + stDesc + '</span><span class="sstat">대기</span></li>';
   }).join('');
-  setRenderStep('queue', 2, '사무실 PC로 렌더 주문을 보내는 중…');
+  setRenderStep('queue', 2, realVoice
+    ? ('사무실 PC로 렌더 주문을 보내는 중… (🎤 ' + ((av && av.name) || '내 목소리') + ')') 
+    : '사무실 PC로 렌더 주문을 보내는 중…');
   var mv = $('#bgmMode').value;
   var bgm = mv === 'none' ? {mode: 'none'} : (mv === 'auto' ? {mode: 'auto'} : {mode: 'category', category: mv});
   var job = {
@@ -2597,7 +2642,7 @@ function runRender(){
     category: s.cat,
     title: s.title,
     topic: (($('#topicInput') && $('#topicInput').value) || '').trim(),
-    voice: buildVoicePayload(),
+    voice: vpay,
     bgm: bgm,
     resolution: '720x1280',
     model: 'small'
