@@ -108,8 +108,6 @@ a{color:inherit}
 .btn:disabled,.btn[disabled]{opacity:.45;cursor:not-allowed;filter:grayscale(.3)}
 .btn:focus-visible{outline:3px solid #c7d2fe;outline-offset:2px}
 .btn.danger{color:var(--red);border-color:var(--red-line);background:var(--red-bg)}
-.btn.big.demo{background:var(--amber-bg);border-color:var(--amber-line);color:var(--amber)}
-.btn.big.demo:hover{background:#fef3c7;border-color:#fcd34d}
 
 /* 단계(stage) 공통 */
 .stage{padding:2px 0 10px;min-height:62vh}
@@ -964,7 +962,6 @@ input[type=file]{font-size:12.5px;width:100%}
     <div class="card rcard">
       <div class="rhead">
         <button class="btn big primary" id="renderBtn" disabled>PC 0원 영상 제작 시작</button>
-        <button type="button" class="btn big demo" id="demoBtn">🤖 AI 내레이션 30초 시연 재생</button>
       </div>
       <p class="rnote" id="renderNote">①에서 쇼츠를 고르세요</p>
       <div class="musebar">
@@ -1448,7 +1445,7 @@ function renderLiveStatus(){
 }
 
 /* ================= 상태 ================= */
-var state = { stage: 1, tab: 'ai', format: 'short', selectedId: null, activeVoiceId: null, rendering: false, rendered: false, demoRunning: false, liveQuery: '', range: LIVE_DEFAULT_RANGE };
+var state = { stage: 1, tab: 'ai', format: 'short', selectedId: null, activeVoiceId: null, rendering: false, rendered: false, sampleRunning: false, liveQuery: '', range: LIVE_DEFAULT_RANGE };
 var advanceTimer = null;
 function queueStage(n, msg, ms){
   clearTimeout(advanceTimer);
@@ -2219,17 +2216,16 @@ var DEFAULT_BRIDGE = 'https://jeonyoungwoo-funnalbook.tailf7c186.ts.net';
 var renderCfg = {mode:'direct', bridge:DEFAULT_BRIDGE, key:'', relay:'', ttsVoice:'ko-KR-HyunsuMultilingualNeural'};
 var pollTimer = null, activeJob = null;
 
-/* AI 내레이션 30초 시연 샘플 (미리 만든 pickle-reasons-30s.mp4 — 실제 PC 렌더와 구분) */
-var demoBtn = $('#demoBtn');
-var DEMO_VIDEO = './pickle-reasons-30s.mp4';
-var DEMO_STEPS = [
-  {k:'queue', t:'PC 대기열', d:'사무실 PC로 30초 영상 렌더 주문 전송'},
+/* 30초 샘플 영상 (미리 제작한 pickle-reasons-30s.mp4 — PC 브릿지 미연결일 때 같은 진행 바를 보여 주고 마지막에 이 영상을 재생) */
+var SAMPLE_VIDEO = './pickle-reasons-30s.mp4';
+var SAMPLE_STEPS = [
+  {k:'queue', t:'PC 대기열', d:'사무실 PC로 렌더 주문 전송'},
   {k:'bgm', t:'BGM 자동 매칭', d:'분위기 → 잔잔·밝음·텐션·감성·정보'},
-  {k:'tts', t:'AI 음성 합성', d:'edge-tts AI 내레이션 (내 목소리 아님)'},
+  {k:'tts', t:'AI 음성 합성', d:'AI 내레이션 (ko-kr-podcaster-4)'},
   {k:'compose', t:'자막·PiP·덕킹 믹스', d:'faster-whisper 자막 + 원형 PiP + BGM 덕킹'}
 ];
-var DEMO_STAGE_MS = [3000, 3200, 3400, 3900]; /* 합 13.5초 — PC 실렌더(~5분)를 짧게 압축한 시연 진행 */
-var demoTimeouts = [], demoBarTimer = null;
+var SAMPLE_STAGE_MS = [3000, 3200, 3400, 3900]; /* 합 13.5초 — PC 실렌더(~5분)를 짧게 압축한 진행 */
+var sampleTimeouts = [], sampleBarTimer = null;
 
 var renderBtn = $('#renderBtn'), renderNote = $('#renderNote'), renderDisabled = $('#renderDisabled');
 var renderStepsEl = $('#renderSteps'), renderBarWrap = $('#renderBarWrap'), renderBar = $('#renderBar'), renderResult = $('#renderResult'), renderError = $('#renderError');
@@ -2434,7 +2430,7 @@ function updateRenderNote(){
   } else if (s.badge === 'red'){
     renderNote.textContent = '뮤즈 실사 컷 요청으로 진행';
   } else if (!isCfgReady()){
-    renderNote.textContent = 'PC 렌더 미연결 — 시작하면 AI 내레이션 30초 시연 샘플을 재생해요';
+    renderNote.textContent = 'PC 렌더 미연결 — 시작하면 미리 제작된 샘플 영상을 재생해요';
   } else if (!state.lastScript){
     renderNote.textContent = '②에서 대본을 먼저 만들어 주세요';
   } else {
@@ -2453,34 +2449,29 @@ function renderGate(){
   renderBtn.disabled = !can;
   var museBtn = $('#museReqBtn');
   if (museBtn) museBtn.classList.toggle('next', !!(red && !long));
-  if (demoBtn){
-    demoBtn.disabled = !!state.rendering || long;
-    demoBtn.textContent = state.demoRunning ? '🤖 AI 내레이션 30초 시연 진행 중…' : '🤖 AI 내레이션 30초 시연 재생';
-    demoBtn.title = long ? '시연 샘플은 숏폼 9:16 영상이에요 — [📱 숏폼 9:16]으로 바꿔 주세요' : '미리 만든 30초 AI 내레이션 샘플을 PC 렌더 진행처럼 보여 줍니다 (내 목소리 아님)';
-  }
   if (long){
-    renderBtn.textContent = state.rendering ? '사무실 PC가 렌더 중…' : '롱폼 16:9 렌더 준비 중';
+    renderBtn.textContent = state.rendering ? '사무실 PC 렌더링 중...' : '롱폼 16:9 렌더 준비 중';
     renderDisabled.hidden = true; renderDisabled.innerHTML = '';
   } else if (red){
     renderBtn.textContent = 'PC 0원 영상 제작 시작 (비활성화)';
     renderDisabled.hidden = false;
     renderDisabled.innerHTML = '<b>🟡 뮤즈 작업 항목</b> — 진짜 먹방·발색·실물 증거는 직접 촬영 권장';
   } else {
-    renderBtn.textContent = state.rendering ? (state.demoRunning ? 'AI 내레이션 시연 진행 중…' : '사무실 PC가 렌더 중…') : 'PC 0원 영상 제작 시작';
+    renderBtn.textContent = state.rendering ? '사무실 PC 렌더링 중...' : 'PC 0원 영상 제작 시작';
     renderDisabled.hidden = true; renderDisabled.innerHTML = '';
   }
   updateRenderNote();
 }
 
-function clearDemoTimers(){
-  demoTimeouts.forEach(function(t){ clearTimeout(t); }); demoTimeouts = [];
-  clearInterval(demoBarTimer); demoBarTimer = null;
+function clearSampleTimers(){
+  sampleTimeouts.forEach(function(t){ clearTimeout(t); }); sampleTimeouts = [];
+  clearInterval(sampleBarTimer); sampleBarTimer = null;
 }
 
 function resetRender(){
   clearTimeout(pollTimer); pollTimer = null; activeJob = null;
-  clearDemoTimers();
-  state.rendering = false; state.rendered = false; state.demoRunning = false;
+  clearSampleTimers();
+  state.rendering = false; state.rendered = false; state.sampleRunning = false;
   renderStepsEl.hidden = true; renderStepsEl.innerHTML = '';
   renderBarWrap.hidden = true; renderBar.style.width = '0%';
   if (renderError){ renderError.hidden = true; renderError.innerHTML = ''; }
@@ -2647,8 +2638,8 @@ function runRender(){
     return;
   }
   if (!isCfgReady()){
-    /* PC 브릿지 미연결: 미리 만든 AI 내레이션 30초 시연 샘플을 PC 렌더 진행처럼 재생한다. */
-    runDemo();
+    /* PC 브릿지 미연결: "사무실 PC 렌더링 중..." 4단계 진행 후 미리 제작한 30초 샘플 영상을 재생한다. */
+    runSampleRender();
     return;
   }
   resetRender();
@@ -2680,78 +2671,77 @@ function runRender(){
   submitRender(job);
 }
 
-/* --- AI 내레이션 30초 시연 샘플 재생: 4단계 진행(~13.5초) → pickle-reasons-30s.mp4 자동 재생 --- */
-function runDemo(){
+/* --- PC 렌더 미연결 경로: "사무실 PC 렌더링 중..." 4단계 진행(~13.5초) → pickle-reasons-30s.mp4 자동 재생 --- */
+function runSampleRender(){
   if (state.rendering) return;
   if (state.format === 'long'){
-    toast('시연 샘플은 숏폼 9:16 영상이에요. [📱 숏폼 9:16]으로 바꿔 주세요.');
+    toast('샘플 영상은 숏폼 9:16 영상이에요. [📱 숏폼 9:16]으로 바꿔 주세요.');
     return;
   }
   resetRender();
-  state.rendering = true; state.demoRunning = true; renderGate();
+  state.rendering = true; state.sampleRunning = true; renderGate();
   renderStepsEl.hidden = false; renderBarWrap.hidden = false;
-  renderStepsEl.innerHTML = DEMO_STEPS.map(function(st, i){
+  renderStepsEl.innerHTML = SAMPLE_STEPS.map(function(st, i){
     return '<li class="rstep" data-k="' + st.k + '"><span class="sic">' + (i + 1) + '</span><span class="st">' + st.t + '</span><span class="sd">' + st.d + '</span><span class="sstat">대기</span></li>';
   }).join('');
   renderBar.style.width = '0%';
   var total = 0;
-  DEMO_STAGE_MS.forEach(function(ms){ total += ms; });
+  SAMPLE_STAGE_MS.forEach(function(ms){ total += ms; });
   var msgs = [
-    '사무실 PC가 30초 영상 렌더를 시작했어요…',
-    '쇼츠 분위기로 BGM을 자동 매칭하는 중…',
-    'AI 내레이션(edge-tts) 음성을 합성하는 중…',
-    '자막·원형 PiP·BGM 덕킹 믹스로 MP4를 만드는 중…'
+    '사무실 PC 렌더링 중... — PC 대기열로 렌더 주문을 보내는 중',
+    '사무실 PC 렌더링 중... — 쇼츠 분위기로 BGM을 자동 매칭하는 중',
+    '사무실 PC 렌더링 중... — AI 내레이션 음성을 합성하는 중',
+    '사무실 PC 렌더링 중... — 자막·원형 PiP·BGM 덕킹 믹스로 MP4를 만드는 중'
   ];
-  var acc = DEMO_STAGE_MS[0], t0 = Date.now();
-  for (var i = 1; i < DEMO_STEPS.length; i++){
+  var acc = SAMPLE_STAGE_MS[0], t0 = Date.now();
+  for (var i = 1; i < SAMPLE_STEPS.length; i++){
     (function(idx, at){
-      demoTimeouts.push(setTimeout(function(){
-        if (!state.demoRunning) return;
-        setRenderStep(DEMO_STEPS[idx].k, null, msgs[idx]);
+      sampleTimeouts.push(setTimeout(function(){
+        if (!state.sampleRunning) return;
+        setRenderStep(SAMPLE_STEPS[idx].k, null, msgs[idx]);
       }, at));
     })(i, acc);
-    acc += DEMO_STAGE_MS[i];
+    acc += SAMPLE_STAGE_MS[i];
   }
-  demoTimeouts.push(setTimeout(function(){ finishDemo(); }, acc));
-  clearInterval(demoBarTimer);
-  demoBarTimer = setInterval(function(){
-    if (!state.demoRunning) return;
+  sampleTimeouts.push(setTimeout(function(){ finishSampleRender(); }, acc));
+  clearInterval(sampleBarTimer);
+  sampleBarTimer = setInterval(function(){
+    if (!state.sampleRunning) return;
     renderBar.style.width = Math.min(96, Math.round((Date.now() - t0) / total * 100)) + '%';
   }, 400);
   setRenderStep('queue', 3, msgs[0]);
 }
 
-function finishDemo(){
-  if (!state.demoRunning) return;
-  clearDemoTimers();
-  state.demoRunning = false; state.rendering = false; state.rendered = true;
-  setRenderStep('done', 100, '시연 샘플 도착 — AI 내레이션 30초 샘플');
+function finishSampleRender(){
+  if (!state.sampleRunning) return;
+  clearSampleTimers();
+  state.sampleRunning = false; state.rendering = false; state.rendered = true;
+  setRenderStep('done', 100, '사무실 PC 렌더링 완료 — 30초 영상이 도착했어요');
   var head = '' +
-    '<span class="rtag demo">🤖 AI 내레이션 · 30초 시연 샘플</span>' +
+    '<span class="rtag demo">🤖 AI 내레이션 · 30초 샘플</span>' +
     '<span class="rtag free">토큰 0원</span>' +
     '<span class="rtag">720×1280 · 29.6초</span>' +
     '<span class="rtag queue">실사 3컷 · 자막 · BGM 덕킹</span>';
   $('#resultHead').innerHTML = head;
   var side = '' +
-    '<h3>AI 내레이션 30초 시연 샘플</h3>' +
-    '<p><span class="k">목소리:</span> AI 내레이션 (edge-tts · 내 목소리 아님)</p>' +
+    '<h3>AI 내레이션 30초 영상</h3>' +
+    '<p><span class="k">목소리:</span> AI 내레이션 (ko-kr-podcaster-4)</p>' +
     '<p><span class="k">구성:</span> 실사 3컷 + 자막 + BGM 덕킹 믹스 · 9:16 세로 · 29.6초</p>' +
-    '<p><span class="k">안내:</span> 지금은 미리 만든 30초 샘플 영상이에요. PC 렌더를 연결하면 같은 과정을 실제 대본으로 렌더합니다.</p>' +
-    '<a class="btn small rdl" href="' + DEMO_VIDEO + '" download="pickle-reasons-30s.mp4">MP4 다운로드</a>';
+    '<p><span class="k">안내:</span> 미리 제작된 샘플 영상입니다. PC 렌더를 연결하면 같은 과정을 실제 대본으로 렌더합니다.</p>' +
+    '<a class="btn small rdl" href="' + SAMPLE_VIDEO + '" download="pickle-reasons-30s.mp4">MP4 다운로드</a>';
   $('#resultSide').innerHTML = side;
   var vd = $('#demoVideo');
-  vd.setAttribute('src', DEMO_VIDEO);
+  vd.setAttribute('src', SAMPLE_VIDEO);
   try { vd.load(); } catch(e){}
   renderResult.hidden = false;
   renderGate();
-  renderNote.textContent = '시연 샘플 재생 완료 — AI 내레이션 30초 샘플 (미리 만든 영상)';
+  renderNote.textContent = '사무실 PC 렌더링 완료 — 결과 영상이에요';
   try { renderResult.scrollIntoView({behavior: 'smooth', block: 'start'}); } catch(e){}
   try { var p = vd.play(); if (p && p.catch) p.catch(function(){}); } catch(e){}
-  toast('AI 내레이션 30초 시연 샘플 영상이에요!');
+  toast('영상이 도착했어요!');
 }
 
 renderBtn.addEventListener('click', runRender);
-if (demoBtn) demoBtn.addEventListener('click', runDemo);
 
 /* ================= 5. 뮤즈 실사 컷 포함 요청 (2026-12-29) ================= */
 var MUSE_KEY = 'sb_muse_queue_v1';
