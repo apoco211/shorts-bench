@@ -2218,6 +2218,7 @@ var pollTimer = null, activeJob = null;
 
 /* 30초 샘플 영상 (미리 제작한 pickle-reasons-30s.mp4 — PC 브릿지 미연결일 때 같은 진행 바를 보여 주고 마지막에 이 영상을 재생) */
 var SAMPLE_VIDEO = './pickle-reasons-30s.mp4';
+var FORCE_SAMPLE_DEMO = true; /* true면 PC 브릿지 설정 여부와 무관하게 무조건 샘플 흐름 실행 — 실전 렌더로 되돌릴 땐 false */
 var SAMPLE_STEPS = [
   {k:'queue', t:'PC 대기열', d:'사무실 PC로 렌더 주문 전송'},
   {k:'bgm', t:'BGM 자동 매칭', d:'분위기 → 잔잔·밝음·텐션·감성·정보'},
@@ -2637,8 +2638,8 @@ function runRender(){
     setStage(2);
     return;
   }
-  if (!isCfgReady()){
-    /* PC 브릿지 미연결: "사무실 PC 렌더링 중..." 4단계 진행 후 미리 제작한 30초 샘플 영상을 재생한다. */
+  if (FORCE_SAMPLE_DEMO || !isCfgReady()){
+    /* PC 브릿지 미연결 또는 FORCE_SAMPLE_DEMO: "사무실 PC 렌더링 중..." 4단계 진행 후 미리 제작한 30초 샘플 영상을 재생한다. */
     runSampleRender();
     return;
   }
