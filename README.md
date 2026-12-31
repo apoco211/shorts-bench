@@ -29,3 +29,22 @@
 - **소요 시간 = 목소리 길이** (실시간 녹화, 예: 9초 목소리 → 약 9.4초). 5분 가짜 대기 없음. 합성 중에는 탭을 앞에 두세요(배경 탭은 타이머 감산으로 느려질 수 있음). 목소리는 최대 60초까지 사용하며 그 이상은 앞 60초만 합성합니다.
 - **예전 30초 샘플 자동 재생은 기본 꺼짐**(`FORCE_SAMPLE_DEMO=false`). 내 목소리가 없고 PC 렌더 연결(렌더 키·중계)도 없으면 ③으로 안내합니다. PC 브릿지 `/render-shorts`는 **내 실제 목소리 없이 AI 기본 성우(TTS)로 렌더할 때만** 쓰입니다.
 - `shorts-bench-render.js`만 따로 추가된 파일이고, 기존 헤더·로고·탭·CSS는 건드리지 않았습니다. 검증 결과와 샘플: `downloads/shorts-bench-verified-demo-2026-12-31.mp4` · `downloads/shorts-bench-render-e2e-2026-12-31.png`.
+
+## 🧩 후속 PR — 렌더 어댑터 · 내 PC 설치팩 안내 · 결과물 수량(A/B/C) · 유튜브 업로드 패키지 · 1:1 대본 연결 (2026-12-31)
+
+PR #10(브라우저 MP4 렌더) 이후 후속 작업입니다. (`feat/shorts-bench-package-adapter`, base `feat/browser-mp4-cuts-render`)
+
+- **렌더 엔진 어댑터 `RenderAdapters`** (`shorts-bench-render.js`)
+  - ① `browser` — 기본 0원·설치 없음, 브라우저 자체 조립(지금 동작)
+  - ② `pc-pack` — 내 PC 설치팩 `FFmpeg + GPT-SoVITS` 연결 안내 슬롯(`downloadUrl` 자리만 열어 둠)
+  - ③ `cloud-gpu` — 추후 외부 수익화용 클라우드 GPU 월 구독 확장 슬롯(같은 `render(opts)` 인터페이스)
+  - `window.ShortsBenchRender.{RenderAdapters, listAdapters, getAdapter, renderWith}` 로 노출.
+- **④ `내 PC 설치팩 (FFmpeg + GPT-SoVITS)` 안내 섹션**: 원가 0원 원칙 안내 · 어댑터 3개 상태 · 4단계 설치 가이드(접기 + 모달) · 추후 원클릭 다운로드 버튼 자리(`#pcPackDownloadBtn[data-link-slot="pc-pack-download"]`).
+- **결과물 수량 체크박스 `1개 / 2개 / 3개`**: `1개`(기본, 시연용 A안) · `2개`(A·B) · `3개`(A·B·C) 중 하나만 선택. `2개`·`3개`는 같은 컷·목소리로 스타일 변형을 순서대로 하나씩 렌더해 카드 리스트(`A안`/`B안`/`C안`)로 나란히 미리보기·선택합니다.
+  - **스타일 변형**: A 기본 코랄/강조형 · B 다크 시네마틱 자막형(레터박스+골드) · C 클린 미니멀 상단바형(화이트 바+민트)
+  - **해상도 옵션**: `720×1280`(기본) / `1080×1920`(고해상도 · 실험적) — 결과 배지·캡처에 실제 생성 해상도를 그대로 표시합니다.
+- **유튜브 업로드 패키지 자동 생성**(시안 선택 시): `9:16` MP4 다운로드(실제 해상도 배지) · **제목 3안** · **설명란** · **해시태그** · **고정 댓글 초안** 각 1탭 복사 · **썸네일 PNG 1장**(Canvas 프레임 미리보기+다운로드) · **`YouTube Studio` 업로드 창 바로 열기**(`https://studio.youtube.com/channel/UC/videos/upload`, 새 탭). Google OAuth 자동 업로드는 오늘은 제외.
+- **전 구간 1:1 내용 연결**: `① 선택 쇼츠 / 사용자 주제` → `② 대본 Cut 1~4` → `Cut 1~4 맞춤 실사 촬영 프롬프트(장소·소품·동작·구도·현장음)` → `뮤즈 요청 큐` & `④ 자막·배지·업로드 패키지`가 같은 주제·대본 텍스트를 공유합니다. 고정 배경 문구를 폐기하고 `prompts/shorts-natural-rules.json`을 상황별(`business`/`product`/`fitness`/`love`/`info`) 컷 프롬프트로 개편했습니다.
+- **`natPrompt` `"[주제·상품]"` 미치환 버그 수정**: `buildNaturalPrompt`·`applyScriptToOut`·`buildMuseRequest`·`sendMuseRequest` 전 경로에서 `[주제·상품]`·`[주제]`·`{주제}`·`{{topic}}` 등을 항상 실제 topic(없으면 기본 안내어 `주제 미입력`)으로 치환합니다.
+- **샘플 체험(전자음) 경고 강화 + 기본 선택 제외**: 합성 3음 차임임을 명확히 경고하고 자동 선택하지 않습니다(저장돼 있어도 다음 로드에서 선택 해제).
+- 검증: `verify_v2/e2e_v2.py` (Playwright Chromium · PC 1440×900 + 모바일 390×844) — 콘솔·pageerror 0건, A/B 2개 실제 MP4 생성, 업로드 패키지·썸네일 PNG·1080×1920 옵션·샘플 제외·natPrompt 치환 통과. 캡처: `downloads/shorts-bench-v2-pc-2026-12-31.png` · `downloads/shorts-bench-v2-mobile-2026-12-31.png`.
