@@ -854,6 +854,41 @@ input[type=file]{font-size:12.5px;width:100%}
 .samplewarn b{font-weight:800}
 .vmeta.warnline{color:#b45309;font-weight:700}
 
+/* ── ⑤ 발행 탭 · 음성 소스 토글 · 자동 실사 이미지 (2026-12-31) ── */
+.vsrcbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 8px}
+.vsrc-lab{font-size:12px;font-weight:800;color:var(--sub)}
+.vsrcseg{display:inline-flex;border:1px solid var(--line);border-radius:999px;background:#fff;padding:2px;gap:2px}
+.vsrcbtn{border:0;background:transparent;border-radius:999px;padding:6px 12px;font-weight:800;font-size:12.5px;color:var(--ink2);cursor:pointer;white-space:nowrap}
+.vsrcbtn[aria-pressed="true"]{background:var(--brand);color:#fff}
+.vsrcbtn:disabled{opacity:.45;cursor:not-allowed}
+.vsrc-hint{font-size:11.5px;color:var(--sub)}
+.vpayload{margin:0 0 10px;font-size:11.5px;color:var(--sub)}
+.vpayload code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;background:#f1f5f9;border:1px solid var(--line);border-radius:7px;padding:2px 6px;color:var(--ink2);word-break:break-all}
+.vnotice{margin:0 0 10px;padding:9px 12px;border-radius:11px;background:#eef2ff;border:1px solid #c7d2fe;color:#3730a3;font-size:12.5px;line-height:1.55;word-break:keep-all}
+.autocut-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
+.autocut-note{font-size:11.5px;color:var(--sub);line-height:1.5;flex:1 1 220px}
+.autocut-status{margin-top:8px;padding:9px 11px;border-radius:11px;border:1px solid var(--line);background:#f8fafc;font-size:12px;color:var(--ink2);line-height:1.55}
+.autocut-status .ac-head{font-weight:800;color:var(--ink);margin-bottom:4px}
+.autocut-status .ac-wait{color:#b45309;font-weight:700}
+.autocut-status .ac-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.autocut-status .ac-chip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:999px;padding:2px 8px;background:#fff;font-size:11px}
+.autocut-status .ac-chip.done{border-color:#86efac;background:#f0fdf4;color:#166534}
+.autocut-status .ac-chip.gen,.autocut-status .ac-chip.wait{border-color:#fcd34d;background:#fffbeb;color:#92400e}
+.autocut-status .ac-chip.fail{border-color:#fca5a5;background:#fef2f2;color:#b91c1c}
+.autocut-status .ac-retry{margin-left:2px;border:0;background:transparent;color:var(--brand);font-weight:800;cursor:pointer;text-decoration:underline;font-size:11px;padding:0}
+.autocut-status .ac-err{margin-top:4px;color:#b91c1c;font-size:11.5px}
+.pubempty{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12.5px;color:var(--ink2);line-height:1.55;margin-bottom:12px}
+.pubbar{margin-top:12px;padding:10px 11px;border:1px solid var(--line);border-radius:12px;background:#f8fafc}
+.pubbar h5{margin:0 0 7px;font-size:12px;font-weight:800;color:var(--ink2)}
+.pubrow{display:flex;flex-wrap:wrap;gap:7px}
+.pubpickle{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:9px}
+.pubbadge{font-size:11px;font-weight:800;padding:2px 9px;border-radius:999px;background:#fef3c7;border:1px solid #fcd34d;color:#92400e}
+@media (max-width:430px){
+  .brand-t{display:none}
+  .sttab{font-size:clamp(9.5px,2.7vw,11px);padding:7px clamp(3px,1vw,6px);letter-spacing:-.04em;gap:2px}
+  .vsrc-hint{display:none}
+}
+
 </style>
 </head>
 <body>
@@ -869,6 +904,7 @@ input[type=file]{font-size:12.5px;width:100%}
       <button type="button" class="sttab" role="tab" id="stTab-2" data-stage="2" aria-controls="stage-2" aria-selected="false" tabindex="-1">② 구조 분석</button>
       <button type="button" class="sttab" role="tab" id="stTab-3" data-stage="3" aria-controls="stage-3" aria-selected="false" tabindex="-1">③ 내 목소리</button>
       <button type="button" class="sttab" role="tab" id="stTab-4" data-stage="4" aria-controls="stage-4" aria-selected="false" tabindex="-1">④ 0원 렌더</button>
+      <button type="button" class="sttab" role="tab" id="stTab-5" data-stage="5" aria-controls="stage-5" aria-selected="false" tabindex="-1">⑤ 발행</button>
     </div>
   </div>
 </header>
@@ -906,7 +942,7 @@ input[type=file]{font-size:12.5px;width:100%}
 
     <nav class="stepnav" aria-label="단계 이동">
       <button type="button" class="btn step-prev" data-nav="prev" data-to="0" hidden disabled>← 이전 단계</button>
-      <span class="step-ind">1 / 4</span>
+      <span class="step-ind">1 / 5</span>
       <button type="button" class="btn primary step-next" data-nav="next" data-to="2">다음 단계 →</button>
     </nav>
   </section>
@@ -968,7 +1004,7 @@ input[type=file]{font-size:12.5px;width:100%}
 
     <nav class="stepnav" aria-label="단계 이동">
       <button type="button" class="btn step-prev" data-nav="prev" data-to="1">← 이전 단계</button>
-      <span class="step-ind">2 / 4</span>
+      <span class="step-ind">2 / 5</span>
       <button type="button" class="btn primary step-next" data-nav="next" data-to="3">다음 단계 →</button>
     </nav>
   </section>
@@ -979,6 +1015,8 @@ input[type=file]{font-size:12.5px;width:100%}
       <span class="stepnum">3</span>
       <h2>내 목소리</h2>
     </div>
+
+    <p class="vnotice" id="voiceScriptNotice">※ 현재 브라우저 0원 렌더는 <b>저장된 녹음 파일 그대로</b>를 영상에 씌워요. 새 대본을 내 목소리로 자동 생성하는 기능은 <b>PC 설치팩(GPT-SoVITS)</b> 연결 시 지원됩니다.</p>
 
     <div class="vgrid">
       <div class="card vcard">
@@ -1038,7 +1076,7 @@ input[type=file]{font-size:12.5px;width:100%}
 
     <nav class="stepnav" aria-label="단계 이동">
       <button type="button" class="btn step-prev" data-nav="prev" data-to="2">← 이전 단계</button>
-      <span class="step-ind">3 / 4</span>
+      <span class="step-ind">3 / 5</span>
       <button type="button" class="btn primary step-next" data-nav="next" data-to="4">다음 단계 →</button>
     </nav>
   </section>
@@ -1057,10 +1095,19 @@ input[type=file]{font-size:12.5px;width:100%}
         <button type="button" class="fmtbtn" data-fmt="long" aria-pressed="false">🖥️ 롱폼 16:9</button>
       </div>
     </div>
+    <div class="vsrcbar" role="group" aria-label="음성 소스 선택">
+      <span class="vsrc-lab">음성 소스</span>
+      <div class="vsrcseg">
+        <button type="button" class="vsrcbtn" id="voiceSrcMy" data-vsrc="my" aria-pressed="false">🎤 내 목소리 사용</button>
+        <button type="button" class="vsrcbtn" id="voiceSrcTts" data-vsrc="tts" aria-pressed="true">🗣️ AI TTS 사용</button>
+      </div>
+      <span class="vsrc-hint" id="voiceSrcHint">③에 저장된 내 목소리와 AI TTS(선히/현수)를 저장본을 지우지 않고 자유롭게 전환합니다.</span>
+    </div>
     <div class="honest">
       <span class="pill amber" id="renderModePill">브라우저 직접 MP4 렌더 · PC 미연결</span>
-      <span class="pill voice" id="renderVoiceBadge">🤖 AI 기본 성우(TTS)</span>
+      <span class="pill voice" id="renderVoiceBadge">🗣️ AI TTS · 현수 — 남성</span>
     </div>
+    <p class="vpayload">전송 payload <code id="voicePayloadLine">{"mode":"tts","voice":"ko-KR-HyunsuMultilingualNeural","rate":"+0%"}</code></p>
 
     <!-- ④-1. 렌더 엔진 어댑터 + 내 PC 설치팩 (FFmpeg + GPT-SoVITS) 안내 자리 -->
     <details class="card pcpk" id="pcPackCard">
@@ -1134,6 +1181,11 @@ input[type=file]{font-size:12.5px;width:100%}
         <input type="file" id="cutInput" accept="image/*,video/*" multiple style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none" tabindex="-1" aria-hidden="true">
       </div>
       <p class="rnote" id="cutHint" style="margin-top:8px">기본 프리셋 컷을 누르거나 내 이미지·영상 클립을 여러 장 올리세요. 고른 순서대로 영상에 합성됩니다.</p>
+      <div class="autocut-bar">
+        <button type="button" class="btn primary" id="autoCutsBtn">✨ 대본 맞춤 실사 이미지 자동 생성 (무료)</button>
+        <span class="autocut-note" id="autoCutsNote">API 키 0개 · 0원 — ② 대본 Cut 1~4 맞춤 실사풍 이미지를 무료로 만들어 실사 컷 슬롯에 자동 체크·삽입합니다. (무료 공개 API 한도: 약 45초에 1장 · 4컷 ≈ 3분)</span>
+      </div>
+      <div class="autocut-status" id="autoCutsStatus" aria-live="polite" hidden></div>
       <div id="presetCuts" role="group" aria-label="기본 프리셋 컷" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"></div>
       <div id="cutList" style="display:grid;gap:8px;margin-top:10px"></div>
     </div>
@@ -1204,45 +1256,7 @@ input[type=file]{font-size:12.5px;width:100%}
           <div class="vcardgrid" id="variantGrid"></div>
         </div>
 
-        <!-- ④-4. 유튜브 업로드 패키지 (선택 시 자동 생성) -->
-        <div class="ytpkg" id="ytPkg" hidden>
-          <div class="ytpkg-head">
-            <h3>📦 유튜브 업로드 패키지 <span class="rtag voice" id="ytPkgVariantTag">A안</span></h3>
-            <a class="btn small primary" id="ytStudioBtn" href="https://studio.youtube.com/channel/UC/videos/upload" target="_blank" rel="noopener noreferrer">▶ YouTube Studio 업로드 창 열기 ↗</a>
-          </div>
-          <div class="ytpkg-top">
-            <div class="ythumb">
-              <img id="ytThumb" alt="썸네일 프레임 미리보기">
-              <a class="btn small" id="ytThumbDl" href="#" download="shorts-bench-thumb.png">🖼️ 썸네일 PNG 다운로드</a>
-            </div>
-            <div class="ytdl">
-              <div class="ytresline">
-                <span class="rtag live" id="ytResBadge">720×1280 · 9:16</span>
-                <span class="rtag" id="ytDurBadge">0.0초</span>
-                <span class="rtag queue" id="ytMimeBadge">MP4</span>
-              </div>
-              <a class="btn primary" id="ytMp4Dl" href="#" download="shorts-bench.mp4">⬇️ 9:16 MP4 다운로드</a>
-              <p class="ytnote">브라우저 MediaRecorder는 기본 <b>720×1280</b>으로 실시간 합성합니다. <b>1080×1920</b>은 위 해상도 옵션(실험적)으로 선택할 수 있고, 이 카드의 배지가 <b>실제 생성된 해상도</b>를 그대로 표시합니다. Google OAuth 자동 업로드는 오늘은 제외 — 아래 제목·설명란·해시태그·고정 댓글을 1탭 복사해 Studio에 붙여넣으세요.</p>
-            </div>
-          </div>
-
-          <div class="ytfield" id="ytTitlesField">
-            <div class="ytfield-top"><h5>제목 3안 (1탭 복사)</h5></div>
-            <ul class="ytlist" id="ytTitles"></ul>
-          </div>
-          <div class="ytfield">
-            <div class="ytfield-top"><h5>설명란</h5><button type="button" class="btn small" data-ytcopy="ytDesc">📋 복사</button></div>
-            <pre class="yttext" id="ytDesc"></pre>
-          </div>
-          <div class="ytfield">
-            <div class="ytfield-top"><h5>해시태그</h5><button type="button" class="btn small" data-ytcopy="ytTags">📋 복사</button></div>
-            <div class="yttext one" id="ytTags"></div>
-          </div>
-          <div class="ytfield">
-            <div class="ytfield-top"><h5>고정 댓글 초안</h5><button type="button" class="btn small" data-ytcopy="ytPinned">📋 복사</button></div>
-            <div class="yttext" id="ytPinned"></div>
-          </div>
-        </div>
+        <!-- ④-4. 유튜브 업로드 패키지 → ⑤ 발행 탭으로 이동 (#ytPkg 재사용) -->
       </div>
     </div>
 
@@ -1255,7 +1269,79 @@ input[type=file]{font-size:12.5px;width:100%}
 
     <nav class="stepnav" aria-label="단계 이동">
       <button type="button" class="btn step-prev" data-nav="prev" data-to="3">← 이전 단계</button>
-      <span class="step-ind">4 / 4</span>
+      <span class="step-ind">4 / 5</span>
+      <button type="button" class="btn primary step-next" data-nav="next" data-to="5">다음: ⑤ 발행 →</button>
+    </nav>
+  </section>
+
+  <!-- ================= ⑤ 발행 (④ #ytPkg 재사용/이동) ================= -->
+  <section class="stage" id="stage-5" role="tabpanel" aria-labelledby="stTab-5" hidden>
+    <div class="stage-head">
+      <span class="stepnum">5</span>
+      <h2>발행</h2>
+    </div>
+
+    <div class="card pubempty" id="publishEmpty">
+      <b>아직 발행할 MP4가 없어요.</b> ④ 0원 렌더에서 [0원 영상 제작 시작 · MP4 바로 만들기]를 누르면 최종 MP4·썸네일·제목/설명란/해시태그·채널 바로 열기 버튼이 여기에 자동으로 채워집니다.
+      <button type="button" class="btn small primary" data-goto="4">④ 0원 렌더로 →</button>
+    </div>
+
+    <!-- ================= ⑤-1. 최종 MP4·썸네일 다운로드 + 업로드 패키지 (기존 #ytPkg) ================= -->
+    <div class="ytpkg" id="ytPkg" hidden>
+      <div class="ytpkg-head">
+        <h3>📦 최종 MP4 · 업로드 패키지 <span class="rtag voice" id="ytPkgVariantTag">A안</span></h3>
+        <span class="rtag" id="ytPkgTopicTag"></span>
+      </div>
+      <div class="ytpkg-top">
+        <div class="ythumb">
+          <img id="ytThumb" alt="썸네일 프레임 미리보기">
+          <a class="btn small" id="ytThumbDl" href="#" download="shorts-bench-thumb.png">🖼️ 썸네일 PNG 다운로드</a>
+        </div>
+        <div class="ytdl">
+          <div class="ytresline">
+            <span class="rtag live" id="ytResBadge">720×1280 · 9:16</span>
+            <span class="rtag" id="ytDurBadge">0.0초</span>
+            <span class="rtag queue" id="ytMimeBadge">MP4</span>
+          </div>
+          <a class="btn primary" id="ytMp4Dl" href="#" download="shorts-bench.mp4">⬇️ 9:16 MP4 다운로드</a>
+          <p class="ytnote">브라우저 MediaRecorder는 기본 <b>720×1280</b>으로 실시간 합성합니다. <b>1080×1920</b>은 ④ 해상도 옵션(실험적)으로 선택할 수 있고, 이 카드의 배지가 <b>실제 생성된 해상도</b>를 그대로 표시합니다. Google OAuth 자동 업로드는 오늘은 제외 — 아래 제목·설명란·해시태그·고정 댓글을 1탭 복사해 Studio에 붙여넣으세요.</p>
+        </div>
+      </div>
+
+      <div class="pubbar" id="publishChannels" role="group" aria-label="채널별 바로 열기">
+        <h5>채널별 바로 열기</h5>
+        <div class="pubrow">
+          <a class="btn small primary" id="ytStudioBtn" href="https://studio.youtube.com/channel/UC/videos/upload" target="_blank" rel="noopener noreferrer">▶ YouTube Studio 업로드 열기</a>
+          <a class="btn small" id="pubNaverBtn" href="https://blog.naver.com/apoco21" target="_blank" rel="noopener noreferrer">📝 네이버 블로그/클립 열기</a>
+          <a class="btn small" id="pubInstaBtn" href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer">📸 인스타 릴스 올리기</a>
+        </div>
+        <div class="pubpickle">
+          <button type="button" class="btn small" id="picklePublishBtn" data-status="planned" title="내 피클 자동 발행 연동은 준비 중입니다">🤖 내 피클에 발행 요청 넘기기</button>
+          <span class="pubbadge" id="picklePublishBadge">준비 중 · 추후 자동 연동</span>
+        </div>
+      </div>
+
+      <div class="ytfield" id="ytTitlesField">
+        <div class="ytfield-top"><h5>제목 3안 (1탭 복사)</h5></div>
+        <ul class="ytlist" id="ytTitles"></ul>
+      </div>
+      <div class="ytfield">
+        <div class="ytfield-top"><h5>설명란</h5><button type="button" class="btn small" data-ytcopy="ytDesc">📋 복사</button></div>
+        <pre class="yttext" id="ytDesc"></pre>
+      </div>
+      <div class="ytfield">
+        <div class="ytfield-top"><h5>해시태그</h5><button type="button" class="btn small" data-ytcopy="ytTags">📋 복사</button></div>
+        <div class="yttext one" id="ytTags"></div>
+      </div>
+      <div class="ytfield">
+        <div class="ytfield-top"><h5>고정 댓글 초안</h5><button type="button" class="btn small" data-ytcopy="ytPinned">📋 복사</button></div>
+        <div class="yttext" id="ytPinned"></div>
+      </div>
+    </div>
+
+    <nav class="stepnav" aria-label="단계 이동">
+      <button type="button" class="btn step-prev" data-nav="prev" data-to="4">← 이전 단계</button>
+      <span class="step-ind">5 / 5</span>
       <button type="button" class="btn primary step-next" data-nav="next" data-to="5" hidden disabled>다음 단계 →</button>
     </nav>
   </section>
@@ -1705,29 +1791,30 @@ function renderLiveStatus(){
 }
 
 /* ================= 상태 ================= */
-var state = { stage: 1, tab: 'ai', format: 'short', selectedId: null, activeVoiceId: null, rendering: false, rendered: false, sampleRunning: false, liveQuery: '', range: LIVE_DEFAULT_RANGE, variantCount: 1, renderRes: '720x1280', adapter: 'browser', lastScriptTopic: '' };
+var state = { stage: 1, tab: 'ai', format: 'short', selectedId: null, activeVoiceId: null, voiceSrc: null, rendering: false, rendered: false, sampleRunning: false, liveQuery: '', range: LIVE_DEFAULT_RANGE, variantCount: 1, renderRes: '720x1280', adapter: 'browser', lastScriptTopic: '' };
 var advanceTimer = null;
 function queueStage(n, msg, ms){
   clearTimeout(advanceTimer);
   advanceTimer = setTimeout(function(){ setStage(n, {toast: msg}); }, ms || 450);
 }
 
-/* ================= 0. 상단 4단계 탭 ================= */
+/* ================= 0. 상단 5단계 탭 ================= */
 var stageTabsEl = $('#stageTabs');
 function setStage(n, opts){
   n = Number(n) || 1;
-  if (n < 1) n = 1; if (n > 4) n = 4;
+  if (n < 1) n = 1; if (n > 5) n = 5;
   state.stage = n;
   $all('.sttab', stageTabsEl).forEach(function(b){
     var on = Number(b.getAttribute('data-stage')) === n;
     b.setAttribute('aria-selected', on ? 'true' : 'false');
     b.tabIndex = on ? 0 : -1;
   });
-  for (var i = 1; i <= 4; i++){
+  for (var i = 1; i <= 5; i++){
     var p = document.getElementById('stage-' + i);
     if (p) p.hidden = (i !== n);
   }
   if (n === 4) updateRenderNote();
+  if (n === 5){ var pe = $('#publishEmpty'); if (pe && window.__sbLastVariants && window.__sbLastVariants.length) pe.hidden = true; }
   if (!(opts && opts.keepScroll)){
     try { window.scrollTo({top: 0, behavior: (opts && opts.instant) ? 'auto' : 'smooth'}); }
     catch(e){ window.scrollTo(0, 0); }
@@ -1740,10 +1827,10 @@ $all('.sttab', stageTabsEl).forEach(function(b){
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft' && e.key !== 'Home' && e.key !== 'End') return;
     e.preventDefault();
     var cur = Number(state.stage), next = cur;
-    if (e.key === 'ArrowRight') next = cur % 4 + 1;
-    else if (e.key === 'ArrowLeft') next = (cur + 2) % 4 + 1;
+    if (e.key === 'ArrowRight') next = cur % 5 + 1;
+    else if (e.key === 'ArrowLeft') next = (cur + 3) % 5 + 1;
     else if (e.key === 'Home') next = 1;
-    else if (e.key === 'End') next = 4;
+    else if (e.key === 'End') next = 5;
     setStage(next);
     var nb = $('.sttab[data-stage="' + next + '"]', stageTabsEl); if (nb) nb.focus();
   });
@@ -1753,7 +1840,7 @@ document.addEventListener('click', function(e){
   var nav = e.target.closest('[data-nav]');
   if (nav){
     var to = Number(nav.getAttribute('data-to'));
-    if (to >= 1 && to <= 4) setStage(to);
+    if (to >= 1 && to <= 5) setStage(to);
     return;
   }
   var go = e.target.closest('[data-goto]');
@@ -2086,7 +2173,7 @@ function renderVoices(){
         '</div>' +
         '<div class="vacts">' +
           '<button type="button" class="btn small" data-vact="play">▶</button>' +
-          '<button type="button" class="btn small' + (on ? '' : ' primary') + '" data-vact="use">' + (on ? '사용 중' : '불러오기') + '</button>' +
+          '<button type="button" class="btn small' + (on ? '' : ' primary') + '" data-vact="use" aria-pressed="' + (on ? 'true' : 'false') + '" title="' + (on ? '다시 누르면 사용 해제 (저장본은 유지)' : '이 목소리 사용') + '">' + (on ? '사용 중 ⟲' : '불러오기') + '</button>' +
           '<button type="button" class="btn small ghost" data-vact="del">삭제</button>' +
         '</div>' +
       '</div>';
@@ -2110,9 +2197,16 @@ $('#voiceList').addEventListener('click', function(e){
     if (au.src === v.dataUrl && !au.paused){ au.pause(); return; }
     au.src = v.dataUrl; au.play().catch(function(){ toast('재생할 수 없어요.'); });
   } else if (act === 'use'){
-    state.activeVoiceId = id; persistActive(); renderVoices(); updateRenderNote();
-    if (v.kind === 'sample') toast('⚠️ 샘플(전자음)은 테스트용입니다 — 실제 녹음·파일 목소리를 권장해요.');
-    else toast('‘' + v.name + '’ 불러옴 — 저장 완료를 누르면 ④로 이동합니다.');
+    if (state.activeVoiceId === id){
+      /* [사용 중] 1탭 선택 해제 — 저장본은 그대로 유지(삭제 X) */
+      state.activeVoiceId = null; if (state.voiceSrc === 'my') state.voiceSrc = null;
+      persistActive(); renderVoices(); updateRenderNote();
+      toast('‘' + v.name + '’ 사용 해제 — 저장본은 그대로 남아 있어요.');
+    } else {
+      state.activeVoiceId = id; state.voiceSrc = null; persistActive(); renderVoices(); updateRenderNote();
+      if (v.kind === 'sample') toast('⚠️ 샘플(전자음)은 테스트용입니다 — 실제 녹음·파일 목소리를 권장해요.');
+      else toast('‘' + v.name + '’ 불러옴 — 저장 완료를 누르면 ④로 이동합니다.');
+    }
   } else if (act === 'del'){
     voices = voices.filter(function(x){ return x.id !== id; });
     if (state.activeVoiceId === id){ state.activeVoiceId = null; persistActive(); }
@@ -2160,7 +2254,7 @@ function addVoice(o){
     toast('🧪 샘플(전자음)은 테스트용이라 기본 선택되지 않아요 — 실제 녹음·파일 목소리를 선택해 주세요.');
     return;
   }
-  state.activeVoiceId = v.id; persistActive();
+  state.activeVoiceId = v.id; state.voiceSrc = null; persistActive();
   renderVoices(); updateRenderNote();
   /* ③ 목소리 저장 완료 → ④ 0원 렌더 자동 전환 */
   queueStage(4, '‘' + v.name + '’ 저장 완료 · ④ 0원 렌더로 이동', 550);
@@ -2952,6 +3046,262 @@ $('#cutList').addEventListener('click', function(e){
   renderCutsUI();
 });
 
+/* ================= 4-0b. ✨ 대본 맞춤 실사 이미지 자동 생성 (무료 · API 키 0개 · 0원) =================
+   무료 키리스 이미지 API(Pollinations legacy — CORS Access-Control-Allow-Origin: *)로
+   ② 대본 Cut 1~4에 맞춘 실사풍 이미지를 만들어 실사 컷 슬롯에 자동 체크·삽입한다.
+   · fetch → res.blob() → URL.createObjectURL(blob) → new Image() 경로만 사용 → 캔버스 오염(tainted canvas) 없음 → MediaRecorder MP4 합성 통과.
+   · 무료 한도: 약 45초에 1장(네트워크당). 402 FREE_LIMIT + Retry-After를 읽어 자동 대기 후 재시도(정직한 진행 표시).
+   · 실패한 컷만 개별 안내 + [재시도] 버튼. 가짜 플레이스홀더 없음. */
+var AUTO_IMG_ENDPOINT = 'https://image.pollinations.ai/prompt/';
+var AUTO_IMG_STYLE = 'candid smartphone photo, real life scene, photorealistic, natural light, shallow depth of field, no text, no captions, no watermark';
+var AUTO_IMG_COUNT = 4;
+var AUTO_IMG_SCENES = {
+  business: [
+    'a Korean small-business owner in a tidy home office at night sitting at a wooden desk and pointing at a laptop screen showing rising sales numbers',
+    'over-the-shoulder close-up of a laptop on a desk showing an AI chat interface and a spreadsheet of sales numbers, hand on mouse, warm lamp light',
+    'close-up of a hand holding a calculator next to Korean won banknotes and a coffee cup on an office desk, receipts and notebook, evening light',
+    'a confident Korean entrepreneur at a clean desk giving a thumbs up to the camera, laptop and smartphone on the desk, bright natural window light'
+  ],
+  product: [
+    'a Korean woman unboxing a new home product on a kitchen table, hands opening the box, bright natural daylight',
+    'close-up of hands using a new product at a kitchen counter, tools and ingredients around, shallow depth of field',
+    'close-up of a sparkling clean kitchen sink and counter after using the product, water droplets, bright daylight',
+    'a happy Korean homemaker holding the product and smiling at the camera in a bright kitchen'
+  ],
+  fitness: [
+    'a Korean person in workout clothes standing in a bright living room ready to start a home workout',
+    'close-up of hands gripping a yoga mat and dumbbells on a living room floor, morning indoor light',
+    'a Korean person doing a plank exercise on a mat in the living room, sweat, motivated expression, natural light',
+    'a smiling Korean person drinking water after a workout in the living room, towel on shoulder'
+  ],
+  love: [
+    'a Korean couple sitting at a cozy cafe table making eye contact, warm afternoon light, candid photo',
+    'close-up of two coffee cups and a hand writing a message on a phone at a cafe table',
+    'a Korean woman looking thoughtful by a window on a rainy evening, soft warm lighting',
+    'a Korean couple laughing while walking together on a city street at sunset, back view'
+  ],
+  info: [
+    'a Korean presenter sitting at a desk with a notebook and laptop in a bright room, talking to the camera',
+    'close-up of a desk with a notebook, pen and laptop showing a checklist, hands writing, natural light',
+    'a hand pointing at a simple rising chart on a tablet screen on a wooden desk',
+    'a Korean person giving a thumbs up at a clean desk with a notebook and coffee, smiling at the camera'
+  ]
+};
+var TOPIC_HINT_RULES = [
+  [/ai|에이아이|인공지능|챗gpt|gpt|프롬프트/i, 'AI technology'],
+  [/사장|창업|사업|매출|수익|부업|돈|월급|만원|억|벌|재테크/, 'small business, money, success'],
+  [/다이어트|체중|감량|운동|헬스|홈트|근육|건강/, 'fitness, diet, workout'],
+  [/요리|레시피|음식|맛집|주방|꿀템|제품|리뷰|쇼핑/, 'product, kitchen, review'],
+  [/연애|사랑|썸|이별|결혼|고백/, 'love, relationship, couple'],
+  [/주식|투자|코인|부동산/, 'investment, finance'],
+  [/공부|시험|학습|강의|수업|초보|팁|방법|활용/, 'learning, study, tips'],
+  [/유튜브|쇼츠|인스타|블로그|릴스/, 'content creator, smartphone, video']
+];
+function topicHints(topic){
+  var t = String(topic || '');
+  var out = [];
+  TOPIC_HINT_RULES.forEach(function(rule){ if (t && rule[0].test(t) && out.indexOf(rule[1]) < 0) out.push(rule[1]); });
+  return out.slice(0, 2).join(', ');
+}
+function autoSeed(str){
+  var h = 2166136261; str = String(str || '');
+  for (var i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return Math.abs(h % 1000000) + 1;
+}
+function autoCutSpecs(){
+  var s = byId(state.selectedId);
+  var topic = effectiveTopic(s) || (s && (s.shortTitle || s.title)) || '오늘의 쇼츠';
+  var sit = inferSituation(topic, s);
+  var key = (sit && sit.key) || 'info';
+  var scenes = AUTO_IMG_SCENES[key] || AUTO_IMG_SCENES.info;
+  var scripts = buildScriptCuts(topic, s, 'short');
+  var hints = topicHints(topic);
+  var specs = [];
+  for (var i = 0; i < AUTO_IMG_COUNT; i++){
+    var c = scripts[i] || {n:i+1, role:''};
+    var scene = scenes[i] || scenes[scenes.length - 1];
+    var prompt = scene + (hints ? (', ' + hints) : '') + ', ' + AUTO_IMG_STYLE;
+    var seed = autoSeed(topic + '#' + (i + 1) + '#' + key);
+    specs.push({
+      n: i + 1, role: c.role || '', scene: scene, prompt: prompt, seed: seed,
+      url: AUTO_IMG_ENDPOINT + encodeURIComponent(prompt) + '?width=720&height=1280&nologo=true&seed=' + seed
+    });
+  }
+  return { topic: topic, situation: key, specs: specs };
+}
+var autoCutState = { running:false, specs:[], results:[], timer:null };
+function autoSleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+function autoFetchImage(spec, onWait){
+  var attempt = 0;
+  function once(){
+    attempt++;
+    return fetch(spec.url, {cache: 'no-store'}).then(function(res){
+      if (res.status === 402 || res.status === 429){
+        var ra = parseInt(res.headers.get('retry-after') || '0', 10);
+        var waitSec = (ra > 0 ? ra : 45) + 1;
+        if (attempt > 4) throw new Error('무료 한도 대기 초과 (HTTP ' + res.status + ')');
+        if (onWait) onWait(waitSec, res.status);
+        return autoSleep(Math.min(waitSec, 120) * 1000).then(once);
+      }
+      if (res.status === 503 || res.status >= 500){
+        if (attempt > 3) throw new Error('이미지 서버 일시 오류 (HTTP ' + res.status + ')');
+        if (onWait) onWait(6, res.status);
+        return autoSleep(6000).then(once);
+      }
+      if (!res.ok) throw new Error('이미지 생성 실패 (HTTP ' + res.status + ')');
+      var ct = (res.headers.get('content-type') || '').toLowerCase();
+      if (ct.indexOf('image/') !== 0) throw new Error('이미지 응답이 아님 (' + ct + ')');
+      return res.blob().then(function(blob){
+        if (!blob || blob.size < 2000) throw new Error('이미지가 비어 있어요 (' + ((blob && blob.size) || 0) + '바이트)');
+        return blob;
+      });
+    });
+  }
+  return once();
+}
+function autoBlobToCut(spec, blob){
+  return new Promise(function(resolve, reject){
+    var url = URL.createObjectURL(blob);
+    var img = new Image();
+    img.onload = function(){
+      if (!img.naturalWidth){ URL.revokeObjectURL(url); reject(new Error('이미지를 읽지 못했어요')); return; }
+      resolve({kind:'image', name: '자동 Cut ' + spec.n + (spec.role ? ' · ' + spec.role : ''), img: img, url: url,
+        sizeText: fmtBytes(blob.size), auto: true, autoSource: 'pollinations', autoPrompt: spec.prompt, autoSeed: spec.seed});
+    };
+    img.onerror = function(){ URL.revokeObjectURL(url); reject(new Error('이미지 디코딩 실패 (blob)')); };
+    img.src = url;
+  });
+}
+function autoStatusChipHtml(r, i, spec){
+  var cls = (r.status === 'done') ? 'done' : (r.status === 'fail' ? 'fail' : (r.status === 'gen' ? 'gen' : (r.status === 'wait' ? 'wait' : '')));
+  var icon = r.status === 'done' ? '✓' : (r.status === 'fail' ? '✕' : (r.status === 'gen' ? '⏳' : (r.status === 'wait' ? '⏳' : '·')));
+  var label = 'Cut ' + spec.n + (spec.role ? ' · ' + spec.role : '');
+  var tail = '';
+  if (r.status === 'done') tail = ' 완료';
+  else if (r.status === 'gen') tail = ' 생성 중';
+  else if (r.status === 'wait') tail = ' 대기';
+  else if (r.status === 'fail') tail = ' 실패 <button type="button" class="ac-retry" data-autocut-retry="' + i + '">재시도</button>';
+  else tail = ' 대기 예정';
+  return '<span class="ac-chip ' + cls + '">' + icon + ' ' + esc(label) + tail + '</span>';
+}
+function renderAutoCutsStatus(){
+  var box = $('#autoCutsStatus'); if (!box) return;
+  if (!autoCutState.specs.length){ box.hidden = true; box.innerHTML = ''; return; }
+  var res = autoCutState.results, n = res.length;
+  var done = res.filter(function(r){ return r.status === 'done'; }).length;
+  var fail = res.filter(function(r){ return r.status === 'fail'; }).length;
+  var cur = -1;
+  for (var i = 0; i < n; i++) if (res[i].status === 'gen' || res[i].status === 'wait'){ cur = i; break; }
+  var head;
+  if (autoCutState.running){
+    var curTxt = cur >= 0 ? ((cur + 1) + '/' + n + (res[cur].status === 'gen' ? ' 생성 중…' : ' 무료 한도 대기 중…')) : '마무리 중…';
+    head = '✨ 실사 이미지 자동 생성 — ' + done + '/' + n + ' 완료 · ' + curTxt;
+  } else {
+    head = '✨ 실사 이미지 자동 생성 — ' + done + '/' + n + ' 완료' + (fail ? (' · 실패 ' + fail + '컷 (재시도 가능)') : (done ? ' · 실사 컷 슬롯에 자동 삽입됨' : ''));
+  }
+  var h = '<div class="ac-head">' + esc(head) + '</div>';
+  if (autoCutState.running){
+    var waiting = res.filter(function(r){ return r.status === 'wait' && r.until; })[0];
+    if (waiting){
+      var sec = Math.max(0, Math.ceil((waiting.until - Date.now()) / 1000));
+      h += '<div class="ac-wait">⏳ 무료 공개 API 한도(약 45초에 1장) 대기 중 — 다음 컷까지 약 ' + sec + '초 남았어요. 창을 닫지 마세요.</div>';
+    }
+  }
+  h += '<div class="ac-chips">' + res.map(function(r, i){ return autoStatusChipHtml(r, i, autoCutState.specs[i]); }).join('') + '</div>';
+  var errs = [];
+  res.forEach(function(r, i){ if (r.status === 'fail') errs.push('Cut ' + autoCutState.specs[i].n + ' 실패: ' + (r.err || '알 수 없는 오류')); });
+  if (errs.length) h += '<div class="ac-err">' + errs.map(esc).join('<br>') + '</div>';
+  box.hidden = false; box.innerHTML = h;
+}
+function startAutoTicker(){
+  if (autoCutState.timer) return;
+  autoCutState.timer = setInterval(function(){
+    if (!autoCutState.running){ clearInterval(autoCutState.timer); autoCutState.timer = null; return; }
+    renderAutoCutsStatus();
+  }, 1000);
+}
+function autoFinish(){
+  autoCutState.running = false;
+  if (autoCutState.timer){ clearInterval(autoCutState.timer); autoCutState.timer = null; }
+  var btn = $('#autoCutsBtn'); if (btn) btn.disabled = false;
+  renderAutoCutsStatus();
+  var res = autoCutState.results;
+  var done = res.filter(function(r){ return r.status === 'done'; }).length;
+  var fail = res.filter(function(r){ return r.status === 'fail'; }).length;
+  if (done && !fail) toast('✨ 실사 이미지 ' + done + '장을 자동 생성해 실사 컷 슬롯에 넣었어요!');
+  else if (done && fail) toast('실사 이미지 ' + done + '장 삽입 · ' + fail + '컷은 실패 — [재시도]를 눌러 주세요.');
+  else if (fail) toast('실사 이미지 자동 생성 실패 — 각 컷의 [재시도]를 눌러 주세요.');
+}
+function maintainAutoDone(spec, blob, cut, r){
+  if (selectedCuts().length >= window.ShortsBenchRender.MAX_CUTS) throw new Error('실사 컷 슬롯이 가득 찼어요 (최대 ' + window.ShortsBenchRender.MAX_CUTS + '장)');
+  cut.id = 'c' + (++cutSeq);
+  cut.on = true;
+  cuts.push(cut);
+  r.cut = cut; r.blob = blob; r.status = 'done'; r.until = 0; r.err = null;
+  renderCutsUI();
+  renderAutoCutsStatus();
+}
+function runAutoCuts(){
+  if (autoCutState.running) return;
+  if (!window.ShortsBenchRender){ toast('컷 합성 모듈을 불러오지 못했어요.'); return; }
+  var set = autoCutSpecs();
+  autoCutState.running = true;
+  autoCutState.specs = set.specs;
+  autoCutState.results = set.specs.map(function(){ return {status:'wait', err:null, until:0, blob:null, cut:null}; });
+  /* 이전에 자동 생성한 컷은 새 결과로 교체 (수동 업로드·프리셋은 유지) */
+  cuts = cuts.filter(function(c){ return !c.auto; });
+  renderCutsUI();
+  var btn = $('#autoCutsBtn'); if (btn) btn.disabled = true;
+  renderAutoCutsStatus();
+  startAutoTicker();
+  runAutoCutOne(0);
+  toast('✨ 대본 맞춤 실사 이미지 자동 생성 시작 — 무료 공개 API 한도(약 45초에 1장)로 차례대로 만들어요.');
+}
+function runAutoCutOne(i){
+  var specs = autoCutState.specs, res = autoCutState.results;
+  if (i >= specs.length){ autoFinish(); return; }
+  var spec = specs[i], r = res[i];
+  r.status = 'gen'; r.err = null; r.until = 0;
+  renderAutoCutsStatus();
+  autoFetchImage(spec, function(waitSec, code){
+    r.status = 'wait'; r.code = code; r.until = Date.now() + waitSec * 1000;
+    renderAutoCutsStatus();
+  }).then(function(blob){
+    return autoBlobToCut(spec, blob).then(function(cut){ maintainAutoDone(spec, blob, cut, r); });
+  }).then(function(){
+    runAutoCutOne(i + 1);
+  }).catch(function(err){
+    r.status = 'fail'; r.until = 0; r.err = (err && err.message) || String(err);
+    renderAutoCutsStatus();
+    runAutoCutOne(i + 1);
+  });
+}
+$('#autoCutsBtn').addEventListener('click', runAutoCuts);
+$('#autoCutsStatus').addEventListener('click', function(e){
+  var b = e.target.closest('button[data-autocut-retry]'); if (!b) return;
+  if (autoCutState.running){ toast('아직 생성 중이에요 — 끝난 뒤 재시도해 주세요.'); return; }
+  var i = Number(b.getAttribute('data-autocut-retry'));
+  if (!(i >= 0) || !autoCutState.specs[i]) return;
+  var res = autoCutState.results;
+  var idxs = [];
+  for (var k = i; k < res.length; k++) if (res[k].status === 'fail') idxs.push(k);
+  if (!idxs.length) idxs = [i];
+  autoCutState.running = true;
+  var btn = $('#autoCutsBtn'); if (btn) btn.disabled = true;
+  startAutoTicker();
+  (function next(pos){
+    if (pos >= idxs.length){ autoFinish(); return; }
+    var k = idxs[pos], spec = autoCutState.specs[k], r = autoCutState.results[k];
+    r.status = 'gen'; r.err = null; r.until = 0;
+    renderAutoCutsStatus();
+    autoFetchImage(spec, function(waitSec, code){ r.status = 'wait'; r.code = code; r.until = Date.now() + waitSec * 1000; renderAutoCutsStatus(); })
+      .then(function(blob){ return autoBlobToCut(spec, blob).then(function(cut){ maintainAutoDone(spec, blob, cut, r); }); })
+      .then(function(){ next(pos + 1); })
+      .catch(function(err){ r.status = 'fail'; r.until = 0; r.err = (err && err.message) || String(err); renderAutoCutsStatus(); next(pos + 1); });
+  })(0);
+});
+window.ShortsBenchAutoCuts = { specs: autoCutSpecs, run: runAutoCuts, state: autoCutState, fetchImage: autoFetchImage, blobToCut: autoBlobToCut, scenes: AUTO_IMG_SCENES };
+
 /* ================= 4. 0원 렌더 (브라우저 MP4 합성 + 사무실 PC 브릿지 /render-shorts) ================= */
 var RSTEPS = [
   {k:'queue', t:'PC 대기열', d:'사무실 PC로 렌더 주문 전송'},
@@ -3126,6 +3476,11 @@ $('#cfgMode').addEventListener('change', function(){
   var relay = this.value === 'relay';
   $('#cfgBridgeRow').hidden = relay; $('#cfgKeyRow').hidden = relay; $('#cfgRelayRow').hidden = !relay;
 });
+$('#cfgTts').addEventListener('change', function(){
+  renderCfg.ttsVoice = this.value || 'ko-KR-HyunsuMultilingualNeural';
+  try { localStorage.setItem(CFG_KEY, JSON.stringify(renderCfg)); } catch(e){}
+  updateRenderNote();
+});
 $('#bgmMode').addEventListener('change', function(){ updateBgmHint(); });
 var topicEl = $('#topicInput');
 if (topicEl) topicEl.addEventListener('input', function(){ updateBgmHint(); refreshNaturalPrompt(); });
@@ -3167,45 +3522,99 @@ function voiceExtOf(v){
   if (am) return '.' + am[1].toLowerCase();
   return '.wav';
 }
+/* --- 음성 소스 2버튼 토글: [🎤 내 목소리 사용] / [🗣️ AI TTS 사용] (2026-12-31) ---
+   ③의 저장분을 지우지 않고도 TTS(선히/현수)와 자유롭게 전환한다.
+   · state.voiceSrc: null(자동) | 'tts' | 'my'. 내 목소리가 실제로 있으면 null=내 목소리, 없으면 TTS. */
+function ttsVoiceLabel(){
+  var id = renderCfg.ttsVoice || 'ko-KR-HyunsuMultilingualNeural';
+  var sel = $('#cfgTts');
+  var opt = sel ? $all('option', sel).filter(function(o){ return o.value === id; })[0] : null;
+  if (opt && opt.textContent) return String(opt.textContent).split('·')[0].trim();
+  return ttsShortName(id);
+}
+function hasRealVoice(){ return isRealVoice(activeVoice()); }
+function voiceMode(){
+  if (state.voiceSrc === 'tts') return 'tts';
+  var v = activeVoice();
+  if (isRealVoice(v)) return 'my';
+  if (v && v.kind === 'sample') return 'sample';
+  return 'tts';
+}
 function buildVoicePayload(){
   var v = activeVoice();
-  if (isRealVoice(v)){
+  if (voiceMode() === 'my' && isRealVoice(v)){
     var base = String(v.name || '내 목소리').replace(/\.[A-Za-z0-9]{2,5}$/, '') || '내 목소리';
     /* PC 브릿지가 audioName 확장자로 input_voice.<ext> 를 저장한다(webm/m4a/mp3/wav…). */
     return {mode: 'audio', audioBase64: v.dataUrl, audioName: base + voiceExtOf(v)};
   }
   return {mode: 'tts', voice: renderCfg.ttsVoice || 'ko-KR-HyunsuMultilingualNeural', rate: '+0%'};
 }
+function voicePayloadSummary(){
+  var p = buildVoicePayload();
+  if (p.mode === 'audio') return '{"mode":"audio","audioName":"' + p.audioName + '"}';
+  return JSON.stringify({mode: 'tts', voice: p.voice, rate: p.rate});
+}
+function setVoiceSource(mode){
+  if (mode === 'my' && !hasRealVoice()){
+    toast('③ 내 목소리에서 녹음하거나 파일로 올려 주세요.');
+    setStage(3);
+    return;
+  }
+  state.voiceSrc = (mode === 'tts') ? 'tts' : (hasRealVoice() ? null : 'tts');
+  updateRenderNote();
+  toast(mode === 'tts' ? ('🗣️ AI TTS 선택 — ' + ttsVoiceLabel()) : ('🎤 내 목소리 사용 — ' + ((activeVoice() && activeVoice().name) || '내 목소리')));
+}
+function renderVoiceSourceUI(){
+  var my = $('#voiceSrcMy'), tts = $('#voiceSrcTts');
+  var m = voiceMode();
+  if (my){
+    my.setAttribute('aria-pressed', m === 'my' ? 'true' : 'false');
+    my.disabled = !hasRealVoice();
+    my.title = hasRealVoice() ? '③에 저장된 내 목소리로 렌더' : '③ 내 목소리에 저장된 녹음·파일이 없습니다';
+  }
+  if (tts) tts.setAttribute('aria-pressed', m === 'tts' ? 'true' : 'false');
+  var hint = $('#voiceSrcHint');
+  if (hint) hint.textContent = hasRealVoice()
+    ? '③에 저장된 내 목소리를 지우지 않고 AI TTS와 자유롭게 전환합니다. (AI TTS = PC 렌더 연결 시 edge-tts 음성 합성)'
+    : '③에 저장된 내 목소리가 없어 AI TTS로 선택되어 있습니다. 녹음·파일을 저장하면 [🎤 내 목소리 사용]을 고를 수 있어요.';
+  var pl = $('#voicePayloadLine');
+  if (pl) pl.textContent = voicePayloadSummary();
+}
 function updateVoiceBadge(){
   var el = $('#renderVoiceBadge'); if (!el) return;
-  var v = activeVoice();
-  if (v && v.kind === 'sample'){
+  var v = activeVoice(); var m = voiceMode();
+  if (m === 'tts'){
+    el.textContent = '🗣️ AI TTS · ' + ttsVoiceLabel();
+    el.className = 'pill voice on';
+    el.title = 'AI TTS 목소리: ' + (renderCfg.ttsVoice || '') + ' — PC 렌더 연결 시 edge-tts로 합성합니다.';
+  } else if (m === 'sample'){
     el.textContent = '🧪 샘플 전자음(테스트용) — 실제 목소리 권장';
     el.className = 'pill amber';
     el.title = '테스트용 3음 차임입니다. 실제 녹음·업로드 목소리를 선택해야 자연스러운 MP4가 됩니다.';
-  } else if (isRealVoice(v)){
-    el.textContent = '🎤 내 실제 목소리로 렌더';
+  } else {
+    el.textContent = '🎤 내 목소리 · ' + (v.name || '내 목소리');
     el.className = 'pill voice on';
     el.title = '선택된 목소리: ' + (v.name || '내 목소리') + ' (' + voiceExtOf(v).slice(1) + ')';
-  } else {
-    el.textContent = '🤖 AI 기본 성우(TTS)';
-    el.className = 'pill voice';
-    el.title = '③ 내 목소리에서 녹음·파일을 불러오면 실제 목소리로 렌더합니다.';
   }
+  renderVoiceSourceUI();
 }
+$('#voiceSrcMy').addEventListener('click', function(){ setVoiceSource('my'); });
+$('#voiceSrcTts').addEventListener('click', function(){ setVoiceSource('tts'); });
+window.ShortsBenchVoice = { voiceMode: voiceMode, setVoiceSource: setVoiceSource, buildVoicePayload: buildVoicePayload, payloadSummary: voicePayloadSummary, ttsLabel: ttsVoiceLabel, hasRealVoice: hasRealVoice };
 
 function updateRenderNote(){
   var s = byId(state.selectedId);
   var v = activeVoice();
+  var vm = voiceMode();
   if (state.format === 'long'){
     renderNote.textContent = '롱폼 16:9 렌더 준비 중';
   } else if (!s){
     renderNote.textContent = '①에서 쇼츠를 고르세요';
   } else if (s.badge === 'red'){
     renderNote.textContent = '뮤즈 실사 컷 요청으로 진행';
-  } else if (v && v.kind === 'sample'){
+  } else if (vm === 'sample'){
     renderNote.textContent = '⚠️ 샘플(전자음) 선택됨 — 테스트용입니다. 실제 녹음·업로드 목소리를 선택해야 자연스러운 MP4가 됩니다.';
-  } else if (isRealVoice(v)){
+  } else if (vm === 'my'){
     var cutN = selectedCuts().length;
     var vids = variantsForCount(state.variantCount).map(function(id){ return id + '안'; }).join(' · ');
     var sz = parseRenderSize();
@@ -3213,9 +3622,9 @@ function updateRenderNote(){
       ? ('준비됨 — 실사 컷 ' + cutN + '장 · 🎤 내 목소리(' + (v.name || '내 목소리') + ') · ' + vids + ' (' + sz.width + '×' + sz.height + ') → 브라우저에서 MP4 합성')
       : '④ 실사 컷을 1장 이상 골라 주세요 (프리셋 또는 이미지·영상 업로드)';
   } else if (isCfgReady() && !FORCE_SAMPLE_DEMO){
-    renderNote.textContent = state.lastScript ? '준비됨 (사무실 PC 렌더 · AI 기본 성우)' : '②에서 대본을 먼저 만들어 주세요';
+    renderNote.textContent = state.lastScript ? ('준비됨 (사무실 PC 렌더 · 🗣️ AI TTS · ' + ttsVoiceLabel() + ')') : '②에서 대본을 먼저 만들어 주세요';
   } else {
-    renderNote.textContent = '③ 내 목소리에서 녹음하거나 파일로 올려 주세요';
+    renderNote.textContent = '🗣️ AI TTS 선택됨 — 브라우저 단독 0원 렌더에는 TTS가 아직 연결되지 않아요. PC 렌더 연결 설정(또는 내 PC 설치팩 GPT-SoVITS)이 필요합니다. 지금 바로 만들려면 [🎤 내 목소리 사용]을 고르세요.';
   }
   if (renderNote) renderNote.classList.toggle('muse', !!(s && s.badge === 'red' && state.format !== 'long'));
   updateBgmHint();
@@ -3271,6 +3680,7 @@ function resetRender(){
   var vgEl = $('#variantGrid'); if (vgEl) vgEl.innerHTML = '';
   var vcEl = $('#variantCards'); if (vcEl) vcEl.hidden = true;
   var ypkEl = $('#ytPkg'); if (ypkEl) ypkEl.hidden = true;
+  var peEl = $('#publishEmpty'); if (peEl) peEl.hidden = false;
   var thEl = $('#ytThumb'); if (thEl) thEl.removeAttribute('src');
   state.rendering = false; state.rendered = false; state.sampleRunning = false;
   renderStepsEl.hidden = true; renderStepsEl.innerHTML = '';
@@ -3658,6 +4068,8 @@ function buildAndShowUploadPackage(it){
   /* YouTube Studio 업로드 창 바로 열기 */
   var st = $('#ytStudioBtn'); if (st) st.setAttribute('href', YT_STUDIO_UPLOAD_URL);
   pkg.hidden = false;
+  var peNow = $('#publishEmpty'); if (peNow) peNow.hidden = true;
+  var ptTag = $('#ytPkgTopicTag'); if (ptTag) ptTag.textContent = '주제: ' + (y.topic || '');
   window.__sbLastPackage = {
     variant: it.variant, titles: y.titles, desc: y.desc, hashtags: y.hashtags, pinned: y.pinned,
     thumbPrefix: thumbData ? thumbData.slice(0, 64) : '', thumbLength: thumbData.length,
@@ -3716,7 +4128,7 @@ function selectRenderVariant(variantId, silent){
   buildAndShowUploadPackage(it);
   if (!silent){
     renderNote.textContent = variantId + '안 선택됨 — 아래 유튜브 업로드 패키지가 이 시안으로 바뀌었습니다.';
-    try { var yp = $('#ytPkg'); if (yp && yp.scrollIntoView) yp.scrollIntoView({behavior:'smooth', block:'start'}); } catch(e){}
+    try { var yp = $('#ytPkg'); if (yp && yp.scrollIntoView && !$('#stage-5').hidden) yp.scrollIntoView({behavior:'smooth', block:'start'}); } catch(e){}
   }
 }
 function runBrowserRender(v){
@@ -3854,12 +4266,13 @@ function runRender(){
     return;
   }
   var v = activeVoice();
-  if (isRealVoice(v)){
+  var vm = voiceMode();
+  if (vm === 'my' && isRealVoice(v)){
     /* ③에서 녹음·업로드한 내 목소리 → 브라우저 안에서 실사 컷·자막과 합성해 진짜 MP4 (외부 의존 0) */
     runBrowserRender(v);
     return;
   }
-  if (!FORCE_SAMPLE_DEMO && isCfgReady()){
+  if (vm === 'tts' && !FORCE_SAMPLE_DEMO && isCfgReady()){
     /* 사무실 PC 브릿지가 설정돼 있고 내 실제 목소리가 없을 때만: AI 기본 성우(TTS) 렌더를 PC로 전송 */
     var text = narrationText();
     if (!text){
@@ -3893,8 +4306,17 @@ function runRender(){
     return;
   }
   if (FORCE_SAMPLE_DEMO || !isCfgReady()){
-    /* 목소리도 없고 PC 렌더 연결도 없을 때: 먼저 ③에서 내 목소리를 만들도록 안내한다 (가짜 샘플 자동 재생 없음) */
     if (FORCE_SAMPLE_DEMO){ runSampleRender(); return; }
+    if (vm === 'tts'){
+      /* 브라우저 로컬 렌더: TTS 엔진 미연결 — 선택 상태·배지·payload·안내를 명확히 표시 (가짜 생성 없음) */
+      renderError.hidden = false;
+      renderError.innerHTML = '🗣️ <b>AI TTS 선택됨</b> — 브라우저 단독 0원 렌더에는 TTS 음성 합성이 아직 연결되어 있지 않아요.' +
+        '<br><span style="font-weight:600">전송 payload: <code>' + esc(voicePayloadSummary()) + '</code> · PC 렌더 연결 설정(렌더 키)이나 내 PC 설치팩(GPT-SoVITS)을 연결하면 이 payload로 사무실 PC에서 합성합니다. 지금 바로 브라우저에서 만들려면 [🎤 내 목소리 사용]을 고르세요.</span>';
+      updateRenderNote();
+      toast('🗣️ AI TTS는 PC 렌더 연결 시 동작합니다 — payload: ' + voicePayloadSummary());
+      return;
+    }
+    /* 내 목소리 모드인데 저장된 목소리가 없을 때: 먼저 ③에서 내 목소리를 만들도록 안내한다 (가짜 샘플 자동 재생 없음) */
     toast('③ 내 목소리에서 녹음하거나 파일로 올려 주세요. (내 목소리 → 브라우저에서 바로 MP4)');
     setStage(3);
     return;
@@ -4257,6 +4679,14 @@ $('#museReqBtn').addEventListener('click', sendMuseRequest);
       saveMuseQueue(); renderMuseHistory();
       toast('뮤즈 요청 #' + rid + ' 삭제했어요.');
     }
+  });
+})();
+
+/* ⑤ 발행 — 내 피클에 발행 요청 넘기기 (준비 중 자리) */
+(function(){
+  var b = $('#picklePublishBtn'); if (!b) return;
+  b.addEventListener('click', function(){
+    toast('🤖 내 피클에 발행 요청 넘기기는 준비 중 · 추후 자동 연동입니다.');
   });
 })();
 

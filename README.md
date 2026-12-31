@@ -58,3 +58,14 @@ PR #10(브라우저 MP4 렌더) 이후 후속 작업입니다. (`feat/shorts-ben
   - **C안 볼드 고대비** — 선명한 옐로 `#FFE135` 바탕/상단바 + 블랙 `#111111` 굵은 카드/타이포 + 블랙/옐로 고대비 자막 박스
 - **하단 자막 세이프 존**: 자막 박스 하단을 영상 높이의 **83% 지점**에 고정했습니다(하단 17% 비움 — `720×1280`이면 1062px·하단에서 218px 위, `1080×1920`이면 1594px·326px 위). A/B/C 공통이며 `<video>` 컨트롤바·쇼츠 하단 UI와 겹치지 않습니다. 진행바도 세이프 존 바로 아래로 올렸습니다. `window.ShortsBenchRender.measureSubtitle(variant, w, h, text)`·`SAFE_ZONE`으로 좌표를 측정할 수 있습니다.
 - 검증: `verify_v3/e2e_v3.py` — 55/55 체크 PASS · 콘솔·pageerror 0 · 모바일 가로 넘침 0. 캡처 `downloads/shorts-bench-pr11-v2-pc-ab.png` · `downloads/shorts-bench-pr11-v2-pc-pkg.png` · `downloads/shorts-bench-pr11-v2-mobile.png` · 썸네일 `downloads/shorts-bench-pr11-v2-thumb-{A,B,C}.png`.
+
+## ✨ UX 보완 3건 + 무료 실사 이미지 자동 생성 + ⑤ 발행 (2026-12-31)
+
+- **④ 음성 소스 2버튼 토글** — `[🎤 내 목소리 사용]` / `[🗣️ AI TTS 사용]`. ③의 저장본을 지우지 않고 전환하고, AI TTS 선택 시 배지(`🗣️ AI TTS · 선히 — 여성`)와 `전송 payload`(`{mode:'tts', voice: renderCfg.ttsVoice}`)를 그대로 표시합니다. PC 렌더 연결 시 `/render-shorts`로 같은 payload가 전달되고, 브라우저 단독 렌더에서는 TTS 미연결을 명확히 안내합니다(가짜 생성 없음).
+- **③ `[사용 중 ⟲]` 1탭 선택 해제** — `[사용 중]`을 다시 누르면 사용 해제(저장본 유지, 삭제 X), ④ 배지·요약 즉시 갱신.
+- **③ 1줄 안내** — "※ 현재 브라우저 0원 렌더는 저장된 녹음 파일 그대로를 영상에 씌워요. 새 대본을 내 목소리로 자동 생성하는 기능은 PC 설치팩(GPT-SoVITS) 연결 시 지원됩니다."
+- **④ `[✨ 대본 맞춤 실사 이미지 자동 생성 (무료)]`** — API 키 0개·0원. ② 대본 Cut 1~4(훅·전개·반전·핵심·CTA)에 맞춘 영어 프롬프트 4개를 만들어 무료 키리스 이미지 API(`https://image.pollinations.ai/prompt/<encoded>?width=720&height=1280&nologo=true&seed=<n>`, `Access-Control-Allow-Origin: *`)로 4장을 생성, `fetch → blob() → createObjectURL(blob) → Image` 경로로 받아 실사 컷 슬롯에 자동 체크·삽입합니다(캔버스 오염 없음 → MediaRecorder MP4 합성 통과).
+  - 무료 한도: 네트워크당 약 45초에 1장(초과 시 HTTP 402 `FREE_LIMIT` + `Retry-After`). 앱이 `Retry-After`를 읽어 자동 대기 후 재시도하며 `1/4 생성 중…`, `2/4 무료 한도 대기 중… (약 N초)`, `3/4 완료` 등 진행을 표시합니다. 실패한 컷은 개별 안내 + `[재시도]`.
+  - 같은 주제·같은 seed URL은 서버 캐시에서 즉시 반환됩니다. (검증 캡처는 캐시 워밍 후 재실행 기준)
+- **⑤ 발행 탭** — 기존 `#ytPkg`(유튜브 업로드 패키지)를 ⑤로 이동·재사용. 상단 5탭(`① → ② → ③ → ④ → ⑤`), ④ 하단 `다음: ⑤ 발행 →`, 최종 MP4·썸네일 PNG 다운로드 + 제목 3안·설명란·해시태그·고정 댓글 1탭 복사, 채널별 바로 열기(`▶ YouTube Studio 업로드 열기` · `📝 네이버 블로그/클립 열기` · `📸 인스타 릴스 올리기`), `🤖 내 피클에 발행 요청 넘기기`(준비 중 · 추후 자동 연동 배지).
+- 검증: Playwright Chromium E2E — 5탭·음성 소스 토글·payload·`[사용 중]` 해제/복귀·자동 실사 4장 삽입·tainted canvas 0·MP4 렌더(720×1280, h264/opus, 4컷)·⑤ 패키지·모바일 390/375 5탭 1줄·가로 넘침 0. 캡처: `downloads/shorts-bench-ux-autocuts-{pc,step3,step5,mobile}-2026-12-31.png`, `downloads/shorts-bench-ux-autocuts-demo-2026-12-31.mp4`.
