@@ -841,8 +841,8 @@ input[type=file]{font-size:12.5px;width:100%}
 }
 @media (min-width:1440px){
   .qtyhead{font-size:19px}
-  .vcardgrid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
-  .ythumb{flex:0 0 170px;width:170px}
+  .vcardgrid{grid-template-columns:repeat(auto-fit,minmax(220px,340px))}
+  .ythumb{flex:0 0 140px;width:140px}
   .yttext{font-size:15px}
 }
 
@@ -1142,9 +1142,9 @@ input[type=file]{font-size:12.5px;width:100%}
     <div class="card rcard" id="qtyCard" style="margin-bottom:12px">
       <h3 class="qtyhead">🎯 결과물 수량 <span class="qtyhint">1개 = 시연용 · 2~3개 = 실작업용 스타일 변형 A / B / C</span></h3>
       <div class="qtyrow" id="qtyRow" role="group" aria-label="결과물 수량 선택">
-        <label class="qtyopt on" id="qtyOpt1"><input type="checkbox" id="qty1" data-count="1" checked><span>1개<small>A안 · 기본 코랄/강조형 (시연용)</small></span></label>
-        <label class="qtyopt" id="qtyOpt2"><input type="checkbox" id="qty2" data-count="2"><span>2개<small>A안 + B안 · 다크 시네마틱 자막형</small></span></label>
-        <label class="qtyopt" id="qtyOpt3"><input type="checkbox" id="qty3" data-count="3"><span>3개<small>A안 + B안 + C안 · 클린 미니멀 상단바형</small></span></label>
+        <label class="qtyopt on" id="qtyOpt1"><input type="checkbox" id="qty1" data-count="1" checked><span>1개<small>A안 · 에디토리얼 (크림/코랄 · 시연용)</small></span></label>
+        <label class="qtyopt" id="qtyOpt2"><input type="checkbox" id="qty2" data-count="2"><span>2개<small>A안 + B안 · 다크 시네마틱 (네이비/골드)</small></span></label>
+        <label class="qtyopt" id="qtyOpt3"><input type="checkbox" id="qty3" data-count="3"><span>3개<small>A안 + B안 + C안 · 볼드 고대비 (옐로/블랙)</small></span></label>
       </div>
       <div class="qtyrow resrow">
         <label class="reslab" for="renderRes">해상도</label>
@@ -3556,34 +3556,63 @@ function truncateText(str, n){
   str = String(str == null ? '' : str).trim();
   return str.length > n ? (str.slice(0, n - 1) + '…') : str;
 }
+/* 말줄임 깨짐 방지: 한도 안이면 그대로 두고, 넘을 때만 단어 경계에서 자른다 (주제는 원칙적으로 자르지 않음) */
+function clipAtWord(str, max){
+  str = String(str == null ? '' : str).replace(/\s+/g, ' ').trim();
+  if (str.length <= max) return str;
+  var cut = str.slice(0, max);
+  var sp = cut.lastIndexOf(' ');
+  if (sp >= Math.floor(max * 0.6)) cut = cut.slice(0, sp);
+  return cut.replace(/[\s,·:：\-|]+$/, '') + '…';
+}
+/* 해시태그용 주제: 띄어쓰기·기호만 붙이고, 30자를 넘을 때만 단어 경계에서 끊는다 */
+function topicHashtag(topic){
+  var words = String(topic || '').replace(/[^\w가-힣\s]/g, ' ').split(/\s+/).filter(Boolean);
+  var tag = '';
+  for (var i = 0; i < words.length; i++){
+    var next = tag + words[i];
+    if (next.length > 30) break;
+    tag = next;
+  }
+  return tag || '쇼츠';
+}
 function buildYoutubePackage(ctx){
   ctx = ctx || {};
   var topic = String(ctx.topic || '').trim() || String(ctx.shortTitle || '').trim() || String(ctx.title || '').trim() || '오늘의 쇼츠';
-  var shortT = truncateText(topic, 28);
   var catTag = ({ai:'AI부업', shopping:'쇼핑리뷰', sports:'건강스포츠', love:'연애일상'})[ctx.cat] || '쇼츠';
-  var titleBase = truncateText(ctx.title || topic, 40);
-  var titles = [
-    truncateText(shortT + ' — 30초면 핵심만 쏙', 100),
-    truncateText('모르면 손해! ' + shortT + ' | ' + catTag + ' 꿀팁', 100),
-    truncateText(shortT + ' 이렇게 하면 끝 — 30초 핵심 정리 #shorts', 100)
-  ];
-  var scriptFlat = String(ctx.text || '').replace(/\s+/g, ' ').trim();
-  var firstScript = truncateText(scriptFlat, 110);
-  var tagNoSpace = stripTopicForTag(topic) || stripTopicForTag(titleBase) || '쇼츠';
+  var tagNoSpace = topicHashtag(topic);
   var tags = ['#shorts', '#쇼츠', '#' + tagNoSpace, '#' + catTag].join(' ');
-  var lines = [
-    shortT + ' 30초 정리 🎬',
-    firstScript ? (firstScript + (scriptFlat.length > 110 ? '…' : '')) : '',
+
+  /* 제목 3안 — 주제는 말줄임 없이 전체를 그대로 쓴다 (YouTube 100자 한도일 때만 단어 경계에서 자름) */
+  var titles = [
+    clipAtWord(topic + ' — 30초면 핵심만 쏙', 100),
+    clipAtWord('모르면 손해! ' + topic + ' | ' + catTag + ' 꿀팁', 100),
+    clipAtWord(topic + ' | 30초 핵심 정리 #shorts', 100)
+  ];
+
+  /* 설명란 — 시청자가 실제로 읽는 자연스러운 소개글.
+     대본(제작 지시문)을 그대로 붙여넣지 않고, 주제·포인트·댓글/구독 안내·해시태그만 담는다. 말줄임(…/…) 깨짐 0건. */
+  var descLines = [
+    topic,
     '',
-    '빌더스튜디오랩 0원 렌더(브라우저 직접 합성 · 토큰 0원)로 만든 쇼츠입니다.',
-    '궁금한 점은 댓글로 남겨 주세요!',
+    '30초 안에 핵심만 정리한 쇼츠입니다. 바쁜 분들도 끝까지 보고 바로 써먹을 수 있게 짧게 담았어요.',
+    '',
+    '📌 영상에서 얻어갈 포인트',
+    '· ' + topic + ' — 꼭 기억해야 할 핵심 한 가지',
+    '· 바로 따라 해 볼 수 있는 실제 예시',
+    '· 많은 분이 놓치는 흔한 실수 한 가지',
+    '',
+    '💬 도움이 됐다면 좋아요와 구독으로 응원해 주세요.',
+    '궁금한 점이나 더 다뤘으면 하는 내용은 댓글로 남겨 주세요!',
     '',
     tags
   ];
-  var desc = lines.filter(function(line, i, arr){ return !(line === '' && arr[i - 1] === ''); }).join('\n');
-  var pinned = '「' + shortT + '」 영상 보셨나요? 오늘 포인트 중 가장 도움 됐던 부분을 댓글로 알려 주세요 👇 다음 편 주제도 추천받아요!';
+  var desc = descLines.join('\n');
+  var pinned = '「' + topic + '」 영상 보셨나요? 가장 기억에 남는 포인트를 댓글로 알려 주세요 👇 다음 편에서 다뤄 줬으면 하는 주제도 추천받아요!';
   return { titles: titles, desc: desc, hashtags: tags, pinned: pinned, topic: topic };
 }
+/* 단위 테스트·외부 점검용 공개 */
+window.ShortsBenchPackage = { buildYoutubePackage: buildYoutubePackage, clipAtWord: clipAtWord, topicHashtag: topicHashtag };
 function buildAndShowUploadPackage(it){
   var pkg = $('#ytPkg');
   if (!pkg || !it) return;
