@@ -7,7 +7,8 @@
 <meta name="description" content="OT300 시연용 프로토타입. 카테고리별 인기 한국어 YouTube Shorts의 구조(3초 훅·전개·리듬)만 벤치마킹해 내 목소리와 내 주제로 0원 영상 제작까지 시연합니다.">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#ffffff">
-<link rel="icon" href="./icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
 <style>
 :root{
   --bg:#f4f6fb; --card:#ffffff; --ink:#0f172a; --ink2:#334155; --sub:#5b6478; --line:#e4e8f1; --line2:#eef1f7;
@@ -34,7 +35,8 @@ a{color:inherit}
 .topbar{position:sticky;top:0;z-index:60;background:rgba(255,255,255,.94);backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--line)}
 .topbar-in{display:flex;align-items:center;gap:14px;min-height:56px}
 .brand{display:flex;align-items:center;gap:10px;min-width:0;flex:0 0 auto}
-.logo{width:32px;height:32px;flex:0 0 32px;border-radius:10px;background:linear-gradient(135deg,#4f46e5,#22b8cf);color:#fff;display:grid;place-items:center;font-weight:800;font-size:16px}
+.logo{width:32px;height:32px;flex:0 0 32px;border-radius:10px;overflow:hidden;background:#020722;display:block}
+.logo img{display:block;width:100%;height:100%;object-fit:cover}
 .brand-t{font-weight:800;font-size:14px;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .brand-s{font-size:11px;color:var(--sub);margin-top:-2px;white-space:nowrap}
 .stagetabs{margin-left:auto;display:flex;gap:6px;min-width:0}
@@ -236,11 +238,12 @@ input[type=file]{font-size:12.5px;width:100%}
 }
 @media (max-width:760px){
   .wrap{padding:0 14px}
-  .topbar-in{flex-wrap:wrap;gap:6px;min-height:0;padding:7px 0 6px}
-  .logo{width:26px;height:26px;flex-basis:26px;font-size:13px;border-radius:8px}
-  .brand-t{font-size:12.5px}
-  .stagetabs{margin-left:0;width:100%;gap:5px}
-  .sttab{flex:1 1 0;min-width:0;font-size:11.5px;padding:7px 1px;letter-spacing:-.03em}
+  .topbar-in{flex-wrap:nowrap;gap:6px;min-height:0;padding:7px 14px}
+  .brand{gap:4px}
+  .logo{width:24px;height:24px;flex-basis:24px;border-radius:7px}
+  .brand-t{font-size:clamp(10.5px,2.95vw,12px);letter-spacing:-.02em}
+  .stagetabs{margin-left:auto;width:auto;flex:1 1 auto;justify-content:flex-end;gap:3px}
+  .sttab{flex:0 1 auto;min-width:0;font-size:clamp(9.5px,2.66vw,10.5px);padding:7px clamp(2px,0.55vw,4px);letter-spacing:-.05em;gap:2px}
   .hero{padding:11px 0 0}
   .hero h1{font-size:21px}
   .lead{font-size:13px}
@@ -262,6 +265,9 @@ input[type=file]{font-size:12.5px;width:100%}
   .rstep{padding:9px 11px;gap:8px}
   .rstep .st{font-size:13.5px}
   .rnote{font-size:12px}
+}
+@media (max-width:359px){
+  .brand-t{display:none}
 }
 
 /* ── ④ 0원 렌더 실전 연결 UI (2026-12-29 · PC 브릿지 /render-shorts) ── */
@@ -354,7 +360,7 @@ input[type=file]{font-size:12.5px;width:100%}
   .wrap{max-width:1280px;padding:0 28px}
   .topbar-in{min-height:64px;gap:16px}
   .brand{gap:12px}
-  .logo{width:38px;height:38px;flex-basis:38px;font-size:19px;border-radius:12px}
+  .logo{width:38px;height:38px;flex-basis:38px;border-radius:12px}
   .brand-t{font-size:16px}
   .stagetabs{gap:8px}
   .sttab{font-size:15px;padding:10px 17px;gap:6px}
@@ -511,7 +517,7 @@ input[type=file]{font-size:12.5px;width:100%}
   .wrap{max-width:1480px;padding:0 32px}
   .topbar-in{min-height:72px;gap:18px}
   .brand{gap:13px}
-  .logo{width:44px;height:44px;flex-basis:44px;font-size:22px;border-radius:13px}
+  .logo{width:44px;height:44px;flex-basis:44px;border-radius:13px}
   .brand-t{font-size:18px}
   .stagetabs{gap:10px}
   .sttab{font-size:17px;padding:11px 22px;gap:7px}
@@ -714,8 +720,8 @@ input[type=file]{font-size:12.5px;width:100%}
 <header class="topbar">
   <div class="wrap topbar-in">
     <div class="brand">
-      <span class="logo" aria-hidden="true">0</span>
-      <div class="brand-t">쇼츠 벤치마킹 → 0원 영상 제작</div>
+      <span class="logo" aria-hidden="true"><img src="./logo-mark-128.png" alt="" width="128" height="128"></span>
+      <div class="brand-t">빌더스튜디오랩</div>
     </div>
     <div class="stagetabs" role="tablist" aria-label="단계 전환" id="stageTabs">
       <button type="button" class="sttab" role="tab" id="stTab-1" data-stage="1" aria-controls="stage-1" aria-selected="true" tabindex="0">① 인기 쇼츠</button>
