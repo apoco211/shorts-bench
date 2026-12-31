@@ -856,8 +856,8 @@ input[type=file]{font-size:12.5px;width:100%}
 
       <div class="card vcard">
         <h3>파일로 올리기</h3>
-        <input type="file" id="fileInput" accept=".wav,.mp3,.m4a,audio/wav,audio/mpeg,audio/mp4,audio/x-m4a" aria-label="음성 파일 선택">
-        <p class="hint">.wav / .mp3 / .m4a · 3MB 이하 권장</p>
+        <input type="file" id="fileInput" accept=".wav,.mp3,.m4a,.webm,.ogg,audio/wav,audio/mpeg,audio/mp4,audio/x-m4a,audio/webm,audio/ogg" aria-label="음성 파일 선택">
+        <p class="hint">.wav / .mp3 / .m4a / .webm · 3MB 이하 권장</p>
         <div id="filePreview" hidden>
           <audio id="fileAudio" controls preload="metadata"></audio>
           <div class="vrow">
@@ -911,7 +911,7 @@ input[type=file]{font-size:12.5px;width:100%}
       </div>
     </div>
     <div class="honest">
-      <span class="pill amber" id="renderModePill">시연 모드 · PC 렌더 연결 전</span>
+      <span class="pill amber" id="renderModePill">브라우저 직접 MP4 렌더 · PC 미연결</span>
       <span class="pill voice" id="renderVoiceBadge">🤖 AI 기본 성우(TTS)</span>
     </div>
 
@@ -958,6 +958,18 @@ input[type=file]{font-size:12.5px;width:100%}
         <p class="cfghelp">렌더 키는 이 브라우저에만 저장 · 사무실 PC <code>C:\pickle-bridge\render-key.txt</code> 값</p>
       </div>
     </details>
+
+    <!-- ================= ④-0. 실사 컷 선택 (프리셋 + 내 이미지·영상 업로드) ================= -->
+    <div class="card rcard" id="cutsCard" style="margin-bottom:12px">
+      <div class="rhead" style="justify-content:space-between">
+        <h3 style="margin:0;font-size:15px">🖼️ 실사 컷 선택 <span class="count" id="cutCount">0</span></h3>
+        <label class="btn small primary" for="cutInput" style="cursor:pointer;margin:0">＋ 이미지·영상 올리기</label>
+        <input type="file" id="cutInput" accept="image/*,video/*" multiple style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none" tabindex="-1" aria-hidden="true">
+      </div>
+      <p class="rnote" id="cutHint" style="margin-top:8px">기본 프리셋 컷을 누르거나 내 이미지·영상 클립을 여러 장 올리세요. 고른 순서대로 영상에 합성됩니다.</p>
+      <div id="presetCuts" role="group" aria-label="기본 프리셋 컷" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"></div>
+      <div id="cutList" style="display:grid;gap:8px;margin-top:10px"></div>
+    </div>
 
     <div class="card rcard">
       <div class="rhead">
@@ -1022,6 +1034,7 @@ input[type=file]{font-size:12.5px;width:100%}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <audio id="sharedAudio" hidden preload="none"></audio>
 
+<script src="./shorts-bench-render.js"></script>
 <script>
 (function(){
 'use strict';
@@ -1972,8 +1985,8 @@ $('#recSave').addEventListener('click', function(){
 $('#fileInput').addEventListener('change', function(e){
   var f = e.target.files && e.target.files[0];
   if (!f) return;
-  var okExt = /\.(wav|mp3|m4a)$/i.test(f.name) || /^audio\//.test(f.type);
-  if (!okExt){ toast('.wav / .mp3 / .m4a 파일만 올릴 수 있어요.'); e.target.value = ''; return; }
+  var okExt = /\.(wav|mp3|m4a|webm|ogg)$/i.test(f.name) || /^audio\//.test(f.type);
+  if (!okExt){ toast('.wav / .mp3 / .m4a / .webm 파일만 올릴 수 있어요.'); e.target.value = ''; return; }
   if (f.size > 2.4 * 1024 * 1024){ toast('파일이 너무 커요 — 3MB 이하 파일을 올려 주세요.'); e.target.value=''; return; }
   var reader = new FileReader();
   reader.onload = function(){
@@ -2192,7 +2205,151 @@ $('#copyNatural').addEventListener('click', function(){
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, fb); else fb();
 });
 
-/* ================= 4. 0원 렌더 (실전 · 사무실 PC 브릿지 /render-shorts) ================= */
+/* ================= 4-0. 실사 컷 선택 (프리셋 + 내 이미지·영상 업로드) =================
+   고른 순서대로 ④ 0원 렌더에서 컷으로 합성된다. 업로드 파일은 이 브라우저 메모리에만 머문다(서버 전송 없음). */
+var CUTS_KEY = 'sb_cuts_v1';
+var cuts = [];  /* {id, kind:'preset'|'image'|'video', name, on, presetId?, img?, video?, url?, durText?, sizeText?} */
+var cutSeq = 0;
+var renderPreviewCanvas = null;
+
+function initCuts(){
+  if (!window.ShortsBenchRender) return;
+  window.ShortsBenchRender.PRESETS.forEach(function(p){
+    cuts.push({id:'p-' + p.id, kind:'preset', presetId:p.id, name:p.label, on:false});
+  });
+  try {
+    var raw = localStorage.getItem(CUTS_KEY);
+    if (raw){
+      var on = JSON.parse(raw);
+      if (Array.isArray(on)){
+        on.forEach(function(pid){
+          var c = cuts.filter(function(x){ return x.presetId === pid; })[0];
+          if (c && !c.on){ c.on = true; cuts.splice(cuts.indexOf(c), 1); cuts.push(c); }
+        });
+      }
+    }
+  } catch(e){}
+}
+function saveCutPresets(){
+  try {
+    localStorage.setItem(CUTS_KEY, JSON.stringify(cuts.filter(function(c){ return c.kind === 'preset' && c.on; }).map(function(c){ return c.presetId; })));
+  } catch(e){}
+}
+function selectedCuts(){ return cuts.filter(function(c){ return c.on; }); }
+function makePresetThumb(pid, w, h){
+  var c = document.createElement('canvas'); c.width = w; c.height = h;
+  try { window.ShortsBenchRender.drawPreset(c.getContext('2d'), pid, w, h); } catch(e){}
+  c.style.cssText = 'display:block;width:' + w + 'px;height:' + h + 'px;border-radius:6px;border:1px solid rgba(15,23,42,.12);background:#0b1020';
+  return c;
+}
+function renderCutsUI(){
+  var box = $('#presetCuts'), list = $('#cutList'), cnt = $('#cutCount');
+  if (!box || !list) return;
+  if (!window.ShortsBenchRender){
+    box.innerHTML = '<span class="hint">컷 합성 모듈(shorts-bench-render.js)을 불러오지 못했어요.</span>';
+    return;
+  }
+  box.innerHTML = '';
+  window.ShortsBenchRender.PRESETS.forEach(function(p){
+    var item = cuts.filter(function(c){ return c.presetId === p.id; })[0];
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn small' + (item && item.on ? ' primary' : '');
+    b.setAttribute('data-preset', p.id);
+    b.setAttribute('aria-pressed', (item && item.on) ? 'true' : 'false');
+    b.style.cssText = 'display:inline-flex;align-items:center;gap:7px;padding:5px 10px 5px 6px';
+    b.appendChild(makePresetThumb(p.id, 36, 64));
+    var sp = document.createElement('span'); sp.textContent = p.label; b.appendChild(sp);
+    box.appendChild(b);
+  });
+  var seq = selectedCuts();
+  if (cnt) cnt.textContent = String(seq.length);
+  if (!seq.length){
+    list.innerHTML = '<div class="vempty">아직 고른 컷이 없습니다. 위 프리셋을 누르거나 내 이미지·영상 클립을 올려 주세요.</div>';
+  } else {
+    list.innerHTML = seq.map(function(c, i){
+      var thumb;
+      if (c.kind === 'image') thumb = '<img src="' + esc(c.url) + '" alt="" style="width:44px;height:78px;object-fit:cover;border-radius:6px;background:#0b1020;flex:0 0 44px">';
+      else if (c.kind === 'video') thumb = '<video src="' + esc(c.url) + '" muted playsinline preload="metadata" style="width:44px;height:78px;object-fit:cover;border-radius:6px;background:#0b1020;flex:0 0 44px"></video>';
+      else thumb = '<span style="width:44px;height:78px;display:inline-flex;flex:0 0 44px;align-items:center" data-preset-thumb="' + esc(c.presetId) + '"></span>';
+      var kindLabel = c.kind === 'preset' ? '프리셋' : (c.kind === 'video' ? '영상' : '이미지');
+      var meta = c.kind === 'preset' ? '기본 프리셋 컷' : (c.kind === 'video' ? ('영상 클립' + (c.durText ? ' · ' + c.durText : '') + (c.sizeText ? ' · ' + c.sizeText : '')) : ('이미지' + (c.sizeText ? ' · ' + c.sizeText : '')));
+      return '<div class="vitem" data-cid="' + esc(c.id) + '">' +
+        '<span class="rank" style="flex:0 0 24px">' + (i + 1) + '</span>' + thumb +
+        '<div class="vmain"><div class="vname"><span class="vname-t">' + esc(c.name) + '</span><span class="vtag' + (c.kind === 'preset' ? ' sample' : '') + '">' + kindLabel + '</span></div>' +
+        '<div class="vmeta">' + esc(meta) + '</div></div>' +
+        '<div class="vacts">' +
+          (i > 0 ? '<button type="button" class="btn small" data-cact="prev" aria-label="앞 컷으로">◀</button>' : '') +
+          (i < seq.length - 1 ? '<button type="button" class="btn small" data-cact="next" aria-label="뒤 컷으로">▶</button>' : '') +
+          '<button type="button" class="btn small ghost" data-cact="del" aria-label="컷 빼기">✕</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+    $all('[data-preset-thumb]', list).forEach(function(sp){
+      sp.appendChild(makePresetThumb(sp.getAttribute('data-preset-thumb'), 44, 78));
+    });
+  }
+  var hint = $('#cutHint');
+  if (hint) hint.textContent = seq.length
+    ? ('선택한 컷 ' + seq.length + '장 — ①→②→③ 순서대로 목소리 길이에 맞춰 이어집니다. ◀ ▶로 순서를 바꾸세요.')
+    : '기본 프리셋 컷을 누르거나 내 이미지·영상 클립을 여러 장 올리세요. 고른 순서대로 영상에 합성됩니다.';
+  updateRenderNote();
+}
+$('#presetCuts').addEventListener('click', function(e){
+  var b = e.target.closest('button[data-preset]'); if (!b) return;
+  var pid = b.getAttribute('data-preset');
+  var item = cuts.filter(function(c){ return c.presetId === pid; })[0]; if (!item) return;
+  if (!item.on){
+    cuts.splice(cuts.indexOf(item), 1); item.on = true; cuts.push(item);
+  } else {
+    item.on = false; cuts.splice(cuts.indexOf(item), 1); cuts.unshift(item);
+  }
+  saveCutPresets(); renderCutsUI();
+  toast(item.on ? ('프리셋 컷 ‘' + item.name + '’ 추가 (' + selectedCuts().length + '장)') : ('프리셋 컷 ‘' + item.name + '’ 뺐어요'));
+});
+$('#cutInput').addEventListener('change', function(e){
+  var files = Array.prototype.slice.call(e.target.files || []);
+  e.target.value = '';
+  if (!files.length) return;
+  if (!window.ShortsBenchRender){ toast('컷 합성 모듈을 불러오지 못했어요.'); return; }
+  var room = window.ShortsBenchRender.MAX_CUTS - selectedCuts().length;
+  if (room <= 0){ toast('컷은 최대 ' + window.ShortsBenchRender.MAX_CUTS + '장까지 넣을 수 있어요.'); return; }
+  if (files.length > room){ toast('컷은 최대 ' + window.ShortsBenchRender.MAX_CUTS + '장 — 앞의 ' + room + '장만 추가합니다.'); files = files.slice(0, room); }
+  Promise.all(files.map(function(f){
+    return window.ShortsBenchRender.loadCutFile(f).catch(function(err){
+      toast((f.name || '파일') + ' — ' + ((err && err.message) || '불러오지 못했어요'));
+      return null;
+    });
+  })).then(function(loaded){
+    var ok = 0;
+    loaded.forEach(function(c){ if (c){ c.id = 'c' + (++cutSeq); c.on = true; cuts.push(c); ok++; } });
+    renderCutsUI();
+    if (ok) toast('컷 ' + ok + '장을 추가했어요 (총 ' + selectedCuts().length + '장)');
+  });
+});
+$('#cutList').addEventListener('click', function(e){
+  var btn = e.target.closest('button[data-cact]'); if (!btn) return;
+  var row = btn.closest('.vitem'); if (!row) return;
+  var cid = row.getAttribute('data-cid');
+  var c = cuts.filter(function(x){ return x.id === cid; })[0]; if (!c) return;
+  var act = btn.getAttribute('data-cact');
+  if (act === 'del'){
+    c.on = false; cuts.splice(cuts.indexOf(c), 1);
+    if (c.kind === 'preset') cuts.unshift(c);
+    saveCutPresets(); renderCutsUI();
+    toast('컷 ‘' + c.name + '’ 뺐어요');
+    return;
+  }
+  var seq = selectedCuts(); var i = seq.indexOf(c);
+  var j = (act === 'prev') ? i - 1 : i + 1;
+  if (j < 0 || j >= seq.length) return;
+  var other = seq[j];
+  var ai = cuts.indexOf(c), bi = cuts.indexOf(other);
+  cuts[ai] = other; cuts[bi] = c;
+  renderCutsUI();
+});
+
+/* ================= 4. 0원 렌더 (브라우저 MP4 합성 + 사무실 PC 브릿지 /render-shorts) ================= */
 var RSTEPS = [
   {k:'queue', t:'PC 대기열', d:'사무실 PC로 렌더 주문 전송'},
   {k:'bgm', t:'BGM 자동 매칭', d:'분위기 → 잔잔·밝음·텐션·감성·정보'},
@@ -2218,7 +2375,9 @@ var pollTimer = null, activeJob = null;
 
 /* 30초 샘플 영상 (미리 제작한 pickle-reasons-30s.mp4 — PC 브릿지 미연결일 때 같은 진행 바를 보여 주고 마지막에 이 영상을 재생) */
 var SAMPLE_VIDEO = './pickle-reasons-30s.mp4';
-var FORCE_SAMPLE_DEMO = true; /* true면 PC 브릿지 설정 여부와 무관하게 무조건 샘플 흐름 실행 — 실전 렌더로 되돌릴 땐 false */
+/* 기본 false — ④ 버튼은 ③ 내 목소리(녹음·업로드)가 있으면 브라우저 안에서 실사 컷+자막+목소리를 합성해 진짜 MP4를 만들고,
+   PC 렌더 연결이 설정된 경우에만 AI 기본 성우(TTS) 렌더를 사무실 PC로 보냅니다. true로 두면 예전 30초 샘플 데모만 돕니다. */
+var FORCE_SAMPLE_DEMO = false;
 var SAMPLE_STEPS = [
   {k:'queue', t:'PC 대기열', d:'사무실 PC로 렌더 주문 전송'},
   {k:'bgm', t:'BGM 자동 매칭', d:'분위기 → 잔잔·밝음·텐션·감성·정보'},
@@ -2320,7 +2479,7 @@ function syncCfgUI(){
   cs.className = 'cfgstate' + (ready ? ' on' : '');
   var mp = $('#renderModePill');
   if (mp){
-    mp.textContent = ready ? ('실전 연결 · 사무실 PC 렌더' + (relay ? ' (중계)' : '')) : '시연 모드 · PC 렌더 연결 전';
+    mp.textContent = ready ? ('사무실 PC 렌더 연결됨' + (relay ? ' (중계)' : '')) : '브라우저 직접 MP4 렌더 · PC 미연결';
     mp.className = 'pill' + (ready ? '' : ' amber');
   }
 }
@@ -2380,7 +2539,12 @@ function narrationText(){
     l = l.replace(/^[-•]\s*/, '').replace(/^[①②③④⑤⑥]\s*/, '').replace(/^\d+[.)]\s*/, '');
     if (l) parts.push(l);
   });
-  return parts.join(' ').replace(/\s+/g, ' ').trim();
+  var joined = '';
+  parts.forEach(function(p){
+    if (!joined){ joined = p; return; }
+    joined += (/[.!?…"'”’)]$/.test(joined) ? ' ' : '. ') + p;
+  });
+  return joined.replace(/\s+/g, ' ').trim();
 }
 
 /* --- 내 실제 목소리(녹음·파일) → /render-shorts voice.mode=audio 직통 --- */
@@ -2424,18 +2588,22 @@ function updateVoiceBadge(){
 
 function updateRenderNote(){
   var s = byId(state.selectedId);
+  var v = activeVoice();
   if (state.format === 'long'){
     renderNote.textContent = '롱폼 16:9 렌더 준비 중';
   } else if (!s){
     renderNote.textContent = '①에서 쇼츠를 고르세요';
   } else if (s.badge === 'red'){
     renderNote.textContent = '뮤즈 실사 컷 요청으로 진행';
-  } else if (!isCfgReady()){
-    renderNote.textContent = 'PC 렌더 미연결 — 시작하면 미리 제작된 샘플 영상을 재생해요';
-  } else if (!state.lastScript){
-    renderNote.textContent = '②에서 대본을 먼저 만들어 주세요';
+  } else if (isRealVoice(v)){
+    var cutN = selectedCuts().length;
+    renderNote.textContent = cutN
+      ? ('준비됨 — 실사 컷 ' + cutN + '장 · 🎤 내 목소리(' + (v.name || '내 목소리') + ') + 자막 자동 → 브라우저에서 MP4 합성')
+      : '④ 실사 컷을 1장 이상 골라 주세요 (프리셋 또는 이미지·영상 업로드)';
+  } else if (isCfgReady() && !FORCE_SAMPLE_DEMO){
+    renderNote.textContent = state.lastScript ? '준비됨 (사무실 PC 렌더 · AI 기본 성우)' : '②에서 대본을 먼저 만들어 주세요';
   } else {
-    renderNote.textContent = '준비됨';
+    renderNote.textContent = '③ 내 목소리에서 녹음하거나 파일로 올려 주세요';
   }
   if (renderNote) renderNote.classList.toggle('muse', !!(s && s.badge === 'red' && state.format !== 'long'));
   updateBgmHint();
@@ -2454,11 +2622,12 @@ function renderGate(){
     renderBtn.textContent = state.rendering ? '사무실 PC 렌더링 중...' : '롱폼 16:9 렌더 준비 중';
     renderDisabled.hidden = true; renderDisabled.innerHTML = '';
   } else if (red){
-    renderBtn.textContent = 'PC 0원 영상 제작 시작 (비활성화)';
+    renderBtn.textContent = '0원 영상 제작 시작 (비활성화)';
     renderDisabled.hidden = false;
     renderDisabled.innerHTML = '<b>🟡 뮤즈 작업 항목</b> — 진짜 먹방·발색·실물 증거는 직접 촬영 권장';
   } else {
-    renderBtn.textContent = state.rendering ? '사무실 PC 렌더링 중...' : 'PC 0원 영상 제작 시작';
+    var runningTxt = (state.renderMode === 'pc') ? '사무실 PC 렌더링 중...' : '브라우저에서 MP4 합성 중...';
+    renderBtn.textContent = state.rendering ? runningTxt : '0원 영상 제작 시작 · MP4 바로 만들기';
     renderDisabled.hidden = true; renderDisabled.innerHTML = '';
   }
   updateRenderNote();
@@ -2472,6 +2641,11 @@ function clearSampleTimers(){
 function resetRender(){
   clearTimeout(pollTimer); pollTimer = null; activeJob = null;
   clearSampleTimers();
+  if (renderPreviewCanvas) renderPreviewCanvas.hidden = true;
+  if (window.__sbLastRender && window.__sbLastRender.url){
+    try { URL.revokeObjectURL(window.__sbLastRender.url); } catch(e){}
+  }
+  window.__sbLastRender = null;
   state.rendering = false; state.rendered = false; state.sampleRunning = false;
   renderStepsEl.hidden = true; renderStepsEl.innerHTML = '';
   renderBarWrap.hidden = true; renderBar.style.width = '0%';
@@ -2625,6 +2799,119 @@ function finishRender(st){
   toast('사무실 PC에서 진짜로 렌더된 영상이 도착했어요!');
 }
 
+function browserNarrationFallback(s){
+  if (!s) return '';
+  var topic = (($('#topicInput') && $('#topicInput').value) || '').trim() || (s.shortTitle || s.title || '');
+  var parts = [];
+  if (s.hook) parts.push(s.hook);
+  if (s.a && s.a.flow) parts.push(s.a.flow);
+  if (s.a && s.a.twist) parts.push(s.a.twist);
+  if (s.tpl && s.tpl.cta) parts.push(String(s.tpl.cta).replace(/\{t\}/g, topic));
+  return parts.join(' ');
+}
+
+/* --- ④ 브라우저 MP4 합성: 실사 컷 + ③ 내 목소리 + 자막 (shorts-bench-render.js) --- */
+var BROWSER_STEPS = [
+  {k:'prep', t:'컷·자막 배치', d:'선택한 실사 컷 + 자막 큐 준비'},
+  {k:'audio', t:'내 목소리 연결', d:'녹음·업로드 목소리 디코딩 + 길이 맞춤'},
+  {k:'encode', t:'실시간 MP4 합성', d:'720×1280 캔버스 → H.264 MP4 인코딩'},
+  {k:'done', t:'MP4 회수', d:'결과 영상 재생·다운로드'}
+];
+function browserMimeLabel(mime){
+  var m = String(mime || '');
+  if (m.indexOf('mp4a.40.2') >= 0) return 'H.264 + AAC (MP4)';
+  if (m.indexOf('opus') >= 0) return 'H.264 + Opus (MP4)';
+  return m || 'MP4';
+}
+function ensureRenderPreviewCanvas(){
+  if (renderPreviewCanvas) return renderPreviewCanvas;
+  var c = document.createElement('canvas');
+  c.width = 720; c.height = 1280;
+  c.id = 'renderPreviewCanvas';
+  c.setAttribute('aria-label', '합성 중 미리보기');
+  c.style.cssText = 'display:block;width:180px;height:auto;aspect-ratio:9/16;border-radius:12px;border:1px solid #1e293b;background:#0b1020;margin:12px auto 0';
+  renderStepsEl.parentNode.insertBefore(c, renderStepsEl);
+  renderPreviewCanvas = c;
+  return c;
+}
+function runBrowserRender(v){
+  var seq = selectedCuts();
+  if (!seq.length){
+    toast('④ 실사 컷 선택에서 이미지·영상 컷을 1장 이상 골라 주세요.');
+    var cc = $('#cutsCard'); if (cc && cc.scrollIntoView) cc.scrollIntoView({behavior:'smooth', block:'center'});
+    return;
+  }
+  if (!window.ShortsBenchRender || !window.ShortsBenchRender.isSupported()){
+    failRender(new Error('이 브라우저는 MP4 직접 렌더를 지원하지 않아요. Chrome·Edge·Safari 최신 버전에서 열어 주세요.'));
+    return;
+  }
+  var s = byId(state.selectedId);
+  var text = narrationText() || browserNarrationFallback(s);
+  resetRender();
+  state.rendering = true; state.renderMode = 'browser'; renderGate();
+  renderStepsEl.hidden = false; renderBarWrap.hidden = false;
+  renderStepsEl.innerHTML = BROWSER_STEPS.map(function(st, i){
+    return '<li class="rstep" data-k="' + st.k + '"><span class="sic">' + (i + 1) + '</span><span class="st">' + st.t + '</span><span class="sd">' + st.d + '</span><span class="sstat">대기</span></li>';
+  }).join('');
+  renderBar.style.width = '0%';
+  setRenderStep('prep', 2, '선택한 컷·자막·목소리를 브라우저에서 합성합니다…');
+  var pc = ensureRenderPreviewCanvas();
+  pc.hidden = false;
+  window.ShortsBenchRender.render({
+    canvas: pc,
+    cuts: seq,
+    voice: {dataUrl: v.dataUrl, name: v.name, mime: v.mime},
+    text: text,
+    title: (s && (s.shortTitle || s.title)) || '오늘의 쇼츠',
+    topic: (($('#topicInput') && $('#topicInput').value) || '').trim(),
+    onStep: function(step, pct, msg){ setRenderStep(step, pct, msg); },
+    onProgress: function(ratio, t, dur){
+      renderBar.style.width = Math.min(97, Math.round(8 + ratio * 89)) + '%';
+      renderNote.textContent = '브라우저에서 실시간 합성 중… ' + t.toFixed(1) + ' / ' + dur.toFixed(1) + '초';
+    }
+  }).then(function(res){
+    pc.hidden = true;
+    finishBrowserRender(res, v, seq);
+  }).catch(function(err){
+    pc.hidden = true;
+    failRender(err);
+  });
+}
+function finishBrowserRender(res, v, seq){
+  state.rendering = false; state.rendered = true; state.renderMode = 'browser';
+  setRenderStep('done', 100, 'MP4 완성 — 앱에서 바로 재생·다운로드');
+  var durText = Number(res.duration || 0).toFixed(1);
+  var head = '' +
+    '<span class="rtag live">실제 브라우저 렌더 · MP4</span>' +
+    '<span class="rtag free">토큰 0원</span>' +
+    '<span class="rtag voice">🎤 내 실제 목소리</span>' +
+    '<span class="rtag">720×1280 · ' + esc(durText) + '초 · 컷 ' + esc(res.cuts) + '장 · 자막 ' + esc(res.cues) + '큐</span>' +
+    '<span class="rtag queue">' + esc(browserMimeLabel(res.mimeType)) + '</span>';
+  $('#resultHead').innerHTML = head;
+  var cutNames = seq.map(function(c, i){ return (i + 1) + '. ' + c.name; }).join(' → ');
+  var side = '' +
+    '<h3>합성 완료 — 앱에서 만든 진짜 MP4</h3>' +
+    '<p><span class="k">목소리:</span> ' + esc(v.name || '내 목소리') + ' (' + esc(voiceExtOf(v).slice(1)) + ') · ' + esc(durText) + '초</p>' +
+    '<p><span class="k">실사 컷:</span> ' + esc(cutNames) + '</p>' +
+    '<p><span class="k">자막:</span> ' + esc(res.cues) + '큐 자동 배치 · <span class="k">파일:</span> ' + esc(fmtBytes(res.size)) + ' · <span class="k">MIME:</span> ' + esc(res.mimeType) + '</p>' +
+    '<p style="font-size:12.5px;color:#64748b">PC 브릿지·서버 없이 이 브라우저 안에서 컷과 목소리를 실시간으로 합성한 MP4입니다. 아래 [MP4 다운로드]로 파일을 저장하세요.</p>' +
+    '<a class="btn small rdl" id="downloadMp4" href="' + esc(res.url) + '" download="' + esc(res.filename) + '">MP4 다운로드 (' + esc(res.filename) + ')</a>';
+  $('#resultSide').innerHTML = side;
+  var vd = $('#demoVideo');
+  vd.setAttribute('src', res.url);
+  try { vd.load(); } catch(e){}
+  renderResult.hidden = false;
+  renderGate();
+  renderNote.textContent = '합성 완료 — 결과 영상이에요 (' + durText + '초 · ' + fmtBytes(res.size) + ')';
+  try { renderResult.scrollIntoView({behavior:'smooth', block:'start'}); } catch(e){}
+  try { var p = vd.play(); if (p && p.catch) p.catch(function(){}); } catch(e){}
+  toast('진짜 MP4가 완성됐어요! 아래에서 재생·다운로드하세요.');
+  window.__sbLastRender = {
+    url: res.url, filename: res.filename, mimeType: res.mimeType, requestedMime: res.requestedMime,
+    duration: res.duration, size: res.size, cuts: res.cuts, cues: res.cues, width: res.width, height: res.height,
+    voice: v.name, cutNames: cutNames
+  };
+}
 function runRender(){
   if (renderBtn.disabled || state.rendering) return;
   var s = byId(state.selectedId); if (!s) return;
@@ -2632,44 +2919,52 @@ function runRender(){
     toast('롱폼 16:9 렌더는 준비 중이에요.');
     return;
   }
-  var text = narrationText();
-  if (!text){
-    toast('②에서 주제를 입력하고 [내 주제로 대본 적용]을 먼저 누르세요.');
-    setStage(2);
+  var v = activeVoice();
+  if (isRealVoice(v)){
+    /* ③에서 녹음·업로드한 내 목소리 → 브라우저 안에서 실사 컷·자막과 합성해 진짜 MP4 (외부 의존 0) */
+    runBrowserRender(v);
+    return;
+  }
+  if (!FORCE_SAMPLE_DEMO && isCfgReady()){
+    /* 사무실 PC 브릿지가 설정돼 있고 내 실제 목소리가 없을 때만: AI 기본 성우(TTS) 렌더를 PC로 전송 */
+    var text = narrationText();
+    if (!text){
+      toast('②에서 주제를 입력하고 [내 주제로 대본 적용]을 먼저 누르세요.');
+      setStage(2);
+      return;
+    }
+    state.renderMode = 'pc';
+    resetRender();
+    state.rendering = true; renderGate();
+    var vpay = buildVoicePayload();
+    var av = activeVoice();
+    renderStepsEl.hidden = false; renderBarWrap.hidden = false;
+    renderStepsEl.innerHTML = RSTEPS.map(function(st, i){
+      return '<li class="rstep" data-k="' + st.k + '"><span class="sic">' + (i + 1) + '</span><span class="st">' + st.t + '</span><span class="sd">' + st.d + '</span><span class="sstat">대기</span></li>';
+    }).join('');
+    setRenderStep('queue', 2, '사무실 PC로 렌더 주문을 보내는 중…');
+    var mv = $('#bgmMode').value;
+    var bgm = mv === 'none' ? {mode: 'none'} : (mv === 'auto' ? {mode: 'auto'} : {mode: 'category', category: mv});
+    var job = {
+      script: text,
+      category: s.cat,
+      title: s.title,
+      topic: (($('#topicInput') && $('#topicInput').value) || '').trim(),
+      voice: vpay,
+      bgm: bgm,
+      resolution: '720x1280',
+      model: 'small'
+    };
+    submitRender(job);
     return;
   }
   if (FORCE_SAMPLE_DEMO || !isCfgReady()){
-    /* PC 브릿지 미연결 또는 FORCE_SAMPLE_DEMO: "사무실 PC 렌더링 중..." 4단계 진행 후 미리 제작한 30초 샘플 영상을 재생한다. */
-    runSampleRender();
+    /* 목소리도 없고 PC 렌더 연결도 없을 때: 먼저 ③에서 내 목소리를 만들도록 안내한다 (가짜 샘플 자동 재생 없음) */
+    if (FORCE_SAMPLE_DEMO){ runSampleRender(); return; }
+    toast('③ 내 목소리에서 녹음하거나 파일로 올려 주세요. (내 목소리 → 브라우저에서 바로 MP4)');
+    setStage(3);
     return;
   }
-  resetRender();
-  state.rendering = true; renderGate();
-  var vpay = buildVoicePayload();
-  var realVoice = (vpay.mode === 'audio');
-  var av = activeVoice();
-  renderStepsEl.hidden = false; renderBarWrap.hidden = false;
-  renderStepsEl.innerHTML = RSTEPS.map(function(st, i){
-    var stTitle = (st.k === 'tts' && realVoice) ? '내 실제 목소리' : st.t;
-    var stDesc = (st.k === 'tts' && realVoice) ? '녹음 파일 그대로 사용 (Edge TTS 건너뜀)' : st.d;
-    return '<li class="rstep" data-k="' + st.k + '"><span class="sic">' + (i + 1) + '</span><span class="st">' + stTitle + '</span><span class="sd">' + stDesc + '</span><span class="sstat">대기</span></li>';
-  }).join('');
-  setRenderStep('queue', 2, realVoice
-    ? ('사무실 PC로 렌더 주문을 보내는 중… (🎤 ' + ((av && av.name) || '내 목소리') + ')') 
-    : '사무실 PC로 렌더 주문을 보내는 중…');
-  var mv = $('#bgmMode').value;
-  var bgm = mv === 'none' ? {mode: 'none'} : (mv === 'auto' ? {mode: 'auto'} : {mode: 'category', category: mv});
-  var job = {
-    script: text,
-    category: s.cat,
-    title: s.title,
-    topic: (($('#topicInput') && $('#topicInput').value) || '').trim(),
-    voice: vpay,
-    bgm: bgm,
-    resolution: '720x1280',
-    model: 'small'
-  };
-  submitRender(job);
 }
 
 /* --- PC 렌더 미연결 경로: "사무실 PC 렌더링 중..." 4단계 진행(~13.5초) → pickle-reasons-30s.mp4 자동 재생 --- */
@@ -3028,6 +3323,8 @@ $('#museReqBtn').addEventListener('click', sendMuseRequest);
 
 /* ================= 시작 ================= */
 loadVoices();
+initCuts();
+renderCutsUI();
 renderTabs();
 renderList();
 renderVoices();
